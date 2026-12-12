@@ -1833,19 +1833,19 @@ function loadCase(k){const c=UI.xc;
  UI.xStep=5;}
 
 // ---------- phasor SVG ----------
-const XCOL=["#e8772e","#3f9b4a","#7a3fb4","#8b5a2b"];
+const XCOL=["#e8772e","#2e9e4f","#7a3fb4","#0e8fa3"];const XREF="#d62839",XSUM="#6b7785";
 function phasorSVG(r,step,mode){
  const W=560,H=440,cx=W/2,cy=H/2;const vec=[];
- if(mode==="origin"){r.fs.forEach((f,i)=>{if(f.Ic>0)vec.push({x1:0,y1:0,x2:f.re,y2:f.im,c:XCOL[i],w:2.2,l:f.n})});vec.push({x1:0,y1:0,x2:r.sRe,y2:r.sIm,c:"var(--accent)",w:4,l:"Iref"})}
+ if(mode==="origin"){r.fs.forEach((f,i)=>{if(f.Ic>0)vec.push({x1:0,y1:0,x2:f.re,y2:f.im,c:XCOL[i],w:2.2,l:f.n})});vec.push({x1:0,y1:0,x2:r.sRe,y2:r.sIm,c:XREF,w:4,l:"Iref"})}
  else{const k=Math.min(step,4);for(let i=0;i<k;i++){const q=r.run[i];if(r.fs[i].Ic>0)vec.push({x1:q.sx,y1:q.sy,x2:q.ex,y2:q.ey,c:XCOL[i],w:2.4,l:r.fs[i].n})}
-  if(step>=2&&step<=4){const q=r.run[k-1];vec.push({x1:0,y1:0,x2:q.ex,y2:q.ey,c:"var(--accent)",w:1.6,dash:"6 5",l:"Σ so far"})}
-  if(step>=5)vec.push({x1:0,y1:0,x2:r.sRe,y2:r.sIm,c:"var(--accent)",w:4,l:"Iref"})}
+  if(step>=2&&step<=4){const q=r.run[k-1];vec.push({x1:0,y1:0,x2:q.ex,y2:q.ey,c:XSUM,w:1.8,dash:"6 5",l:"Σ so far"})}
+  if(step>=5)vec.push({x1:0,y1:0,x2:r.sRe,y2:r.sIm,c:XREF,w:4,l:"Iref"})}
  let ext=0;vec.forEach(v=>{ext=Math.max(ext,Math.abs(v.x1),Math.abs(v.y1),Math.abs(v.x2),Math.abs(v.y2))});if(ext<1e-9)ext=1;
  const k=(Math.min(W,H)/2-46)/ext, X=x=>cx+x*k, Y=y=>cy-y*k;
  const mk=(id,c)=>`<marker id="${id}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="${c}"/></marker>`;
  const ids={};let defs="";vec.forEach((v,i)=>{const id="xm"+i;ids[i]=id;defs+=mk(id,v.c)});
  const grid=[0.25,0.5,0.75,1].map(f=>`<circle cx="${cx}" cy="${cy}" r="${f*ext*k}" fill="none" stroke="var(--grid)"/>`).join("");
- const lab=vec.map((v,i)=>{const x1=X(v.x1),y1=Y(v.y1),x2=X(v.x2),y2=Y(v.y2),len=Math.hypot(x2-x1,y2-y1);if(len<18)return"";const isSum=v.l==="Iref"||v.l==="Σ so far",t=isSum?0.42:0.62,sd=isSum?-1:1;const nx=-(y2-y1)/len*sd,ny=(x2-x1)/len*sd;const lx=x1+(x2-x1)*t+nx*14,ly=y1+(y2-y1)*t+ny*14+4;return `<text x="${lx}" y="${ly}" text-anchor="middle" font-size="12" font-weight="700" fill="${v.c}" paint-order="stroke" stroke="var(--panel)" stroke-width="3">${v.l}</text>`}).join("");
+ const lab=vec.map((v,i)=>{const x1=X(v.x1),y1=Y(v.y1),x2=X(v.x2),y2=Y(v.y2),len=Math.hypot(x2-x1,y2-y1);if(len<18)return"";const isSum=v.l==="Iref"||v.l==="Σ so far",t=isSum?0.42:0.62,sd=isSum?-1:1;const nx=-(y2-y1)/len*sd,ny=(x2-x1)/len*sd;const lx=x1+(x2-x1)*t+nx*14,ly=y1+(y2-y1)*t+ny*14+4;return `<text x="${lx}" y="${ly}" text-anchor="middle" font-size="13" font-weight="700" style="fill:${v.c}">${v.l}</text>`}).join("");
  const lines=vec.map((v,i)=>`<line x1="${X(v.x1)}" y1="${Y(v.y1)}" x2="${X(v.x2)}" y2="${Y(v.y2)}" stroke="${v.c}" stroke-width="${v.w}" ${v.dash?`stroke-dasharray="${v.dash}"`:""} marker-end="url(#${ids[i]})" stroke-linecap="round"/>`).join("");
  const small=r.fs.filter((f,i)=>f.Ic>0&&f.Ic*k<14&&(mode==="origin"||i<Math.min(step,4))).map(f=>f.n);
  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Phasor diagram" style="width:100%;max-width:${W}px;display:block;margin:auto"><defs>${defs}</defs>${grid}
@@ -1856,6 +1856,8 @@ function phasorSVG(r,step,mode){
  ${lines}${lab}${small.length?`<text x="20" y="${H-26}" font-size="11.5" fill="var(--muted)">Too short to see at this scale: ${small.join(", ")}</text>`:""}</svg>`;
 }
 
+const xLegend=(r)=>`<div class="row" style="gap:14px;margin-top:8px;justify-content:center;font-size:12.5px">${r.fs.map((f,i)=>`<span style="display:inline-flex;align-items:center;gap:6px;white-space:nowrap"><span style="width:22px;height:4px;background:${XCOL[i]};border-radius:2px"></span><b style="color:${XCOL[i]}">${esc(f.n)}</b> ${f4(f.Ic,3)} A ∠ ${sg(f.th,1)}°</span>`).join("")}<span style="display:inline-flex;align-items:center;gap:6px"><span style="width:22px;border-top:2px dashed ${XSUM}"></span><b style="color:${XSUM}">Σ so far</b></span><span style="display:inline-flex;align-items:center;gap:6px"><span style="width:22px;height:5px;background:${XREF};border-radius:2px"></span><b style="color:${XREF}">Iref</b> ${f4(r.Ir)} A ∠ ${sg(r.thr,2)}°</span></div>`;
+const xTh=(i,label)=>`<th class="num" style="color:${XCOL[i]};border-bottom:3px solid ${XCOL[i]}">${label}</th>`;
 // ---------- VIEW: calculator ----------
 function vCalc(){const c=UI.xc;
  const opts=[...Array.from({length:36},(_,i)=>`<option value="m${i+1}">Mixed case ${i+1} (S${Math.floor(i/6)+1})</option>`),...Array.from({length:36},(_,i)=>`<option value="e${i+1}">Equal-load case A${i+1}: ${XD.eq36[i][0]} · ${XD.eq36[i][1]} · ${XD.eq36[i][2]==="I"?"I-I-I":"E-E-E"}</option>`)].join("");
@@ -1866,7 +1868,7 @@ function vCalc(){const c=UI.xc;
  <button class="btn pri" data-xact="xlsx">Download Excel workbook</button></div>
  <div class="grid"><div class="panel c7"><h3>Step 0 — Inputs <span class="pill st-info" id="xcLab">${esc(c.label)}</span></h3>
   <div class="row" style="margin-bottom:10px"><label class="f" style="flex:1;min-width:260px">Load an Annexure-I case<select id="xcPre"><option value="">— choose —</option>${opts}</select></label></div>
-  <div class="tw"><table><thead><tr><th>Parameter</th>${c.f.map((f,i)=>`<th>${i<3?"Feeder M"+(i+1):"M4 (optional)"}</th>`).join("")}</tr></thead><tbody>${rows.map(r=>`<tr><td class="small">${r[0]}</td>${c.f.map((f,i)=>`<td>${r[1](i)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>
+  <div class="tw"><table><thead><tr><th>Parameter</th>${c.f.map((f,i)=>`<th style="color:${XCOL[i]};border-bottom:3px solid ${XCOL[i]}">${i<3?"Feeder M"+(i+1):"M4 (optional)"}</th>`).join("")}</tr></thead><tbody>${rows.map(r=>`<tr><td class="small">${r[0]}</td>${c.f.map((f,i)=>`<td>${r[1](i)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>
   <div class="row" style="margin-top:10px"><label class="f">Ib (A)<input type="number" step="any" data-xg="Ib" value="${c.Ib}"></label><label class="f">Imax (A)<input type="number" step="any" data-xg="Imax" value="${c.Imax}"></label><label class="f">Reference meter max (A)<input type="number" step="any" data-xg="refMax" value="${c.refMax}"></label><label class="f">Integration period (min)<input type="number" step="any" data-xg="per" value="${c.per}"></label></div>
   <p class="small muted" style="margin-top:8px">Convention: V = 0° reference. Lag at −φ, lead at +φ. Export = phasor turned 180°. P ∝ I cos θ (+ = Import). Q ∝ −I sin θ (+ = lagging), IEC 62053-23. Balanced 3-phase.</p></div>
   <div class="panel c5"><h3>Summator output</h3><div id="xcSum"></div></div></div>
@@ -1875,22 +1877,22 @@ function vCalc(){const c=UI.xc;
   <div class="grid"><div class="c7" id="xcSvg"></div><div class="c5" id="xcNarr"></div></div></div>
  <div id="xcOut"></div>`;
 }
-function xcStepsHTML(){const names=["Step 1: M1","Step 2: + M2","Step 3: + M3","Step 4: + M4","Final: Iref"];return names.map((n,i)=>`<button class="${UI.xStep===i+1?"on":""}" data-xstep="${i+1}">${n}</button>`).join("")}
+function xcStepsHTML(){const names=["Step 1: M1","Step 2: + M2","Step 3: + M3","Step 4: + M4","Final: Iref"];const cols=[...XCOL,XREF];return names.map((n,i)=>`<button class="${UI.xStep===i+1?"on":""}" data-xstep="${i+1}"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${cols[i]};margin-right:6px;vertical-align:middle"></span>${n}</button>`).join("")}
 function calcX(){const c=UI.xc,r=xCalc(c);const el=id=>document.getElementById(id);if(!el("xcOut"))return;
  el("xcLab").textContent=c.label;
- el("xcSum").innerHTML=`<div class="readout"><div class="ro"><span>Iref</span><b>${f4(r.IinIb)} × Ib</b></div><div class="ro"><span>θref</span><b>${sg(r.thr,2)}°</b></div><div class="ro"><span>PFref</span><b>${f4(r.PFr)}</b></div><div class="ro ${r.dirR==="Export"?"bad":"good"}"><span>Direction</span><b>${r.dirR}</b></div><div class="ro"><span>kVAr nature</span><b style="font-size:13px">${r.natR}</b></div><div class="ro"><span>Quadrant</span><b style="font-size:13px">${r.quadR}</b></div>
+ el("xcSum").innerHTML=`<div class="readout"><div class="ro" style="border-color:${XREF};border-width:2px"><span>Iref (final output)</span><b style="color:${XREF}">${f4(r.IinIb)} × Ib</b></div><div class="ro"><span>θref</span><b>${sg(r.thr,2)}°</b></div><div class="ro"><span>PFref</span><b>${f4(r.PFr)}</b></div><div class="ro ${r.dirR==="Export"?"bad":"good"}"><span>Direction</span><b>${r.dirR}</b></div><div class="ro"><span>kVAr nature</span><b style="font-size:13px">${r.natR}</b></div><div class="ro"><span>Quadrant</span><b style="font-size:13px">${r.quadR}</b></div>
  <div class="ro good"><span>Vector kVA (bill this)</span><b>${f4(r.S,6)}</b></div><div class="ro bad"><span>Scalar kVA (wrong)</span><b>${f4(r.scalS,6)}</b></div><div class="ro bad"><span>Scalar overstatement</span><b>${(r.overS*100).toFixed(2)}%</b></div><div class="ro"><span>Reference feed (#)</span><b>${f4(r.fed)} A @ ${r.fac}:1</b></div></div>
  <div class="${r.match?"okbox":"warnbox"}" style="margin-top:10px">${r.match?"Current method (Iref) and power method (ΣP, ΣQ) agree.":"Current and power methods differ — feeder voltages or PT ratios are unequal; bill on ΣP, ΣQ."}</div>`;
  el("xcSteps").innerHTML=xcStepsHTML();
- el("xcSvg").innerHTML=phasorSVG(r,UI.xStep,UI.xPv);
+ el("xcSvg").innerHTML=phasorSVG(r,UI.xStep,UI.xPv)+xLegend(r);
  const st=UI.xStep;let narr="";
  if(UI.xPv==="origin")narr=`<p class="small">Each feeder current is drawn from the origin, with Iref (thick blue) as their vector sum. Switch to <b>Head to tail</b> to see how the sum is built.</p>`;
  else{narr=`<ol class="small" style="padding-left:18px;margin:0">`+r.fs.map((f,i)=>{if(i>=Math.min(st,4))return"";const q=r.run[i];return `<li style="margin-bottom:8px"><b style="color:${XCOL[i]}">Add ${esc(f.n)}</b>: ${f4(f.Ic)} A ∠ ${sg(f.th,2)}° → Re ${sg(f.re)}, Im ${sg(f.im)}.<br>Start (${sg(q.sx)}, ${sg(q.sy)}) → end (${sg(q.ex)}, ${sg(q.ey)}). Running total ${f4(q.mag)} A ∠ ${sg(q.ang,2)}°.</li>`}).join("")+`</ol>`;
-  if(st>=5)narr+=`<div class="infobox" style="margin-top:8px"><b>Close the polygon:</b> Iref = origin → last tip = ${f4(r.Ir)} A ∠ ${sg(r.thr,2)}°, PF ${f4(r.PFr)}, ${r.dirR}, ${r.natR}, ${r.quadR}.</div>`}
+  if(st>=5)narr+=`<div class="infobox" style="margin-top:8px;border-left-color:${XREF}"><b style="color:${XREF}">Close the polygon:</b> Iref = origin → last tip = ${f4(r.Ir)} A ∠ ${sg(r.thr,2)}°, PF ${f4(r.PFr)}, ${r.dirR}, ${r.natR}, ${r.quadR}.</div>`}
  el("xcNarr").innerHTML=narr;
  const F=r.fs;const row=(lab,fn,unit,how)=>`<tr><td>${lab}</td>${F.map(f=>`<td class="num mono">${fn(f)}</td>`).join("")}<td class="small">${unit}</td><td class="small muted">${how}</td></tr>`;
  const one=(lab,val,unit,how,key)=>`<tr ${key?'style="background:var(--accent-soft)"':""}><td>${key?"<b>"+lab+"</b>":lab}</td><td class="num mono">${key?"<b>"+val+"</b>":val}</td><td class="small">${unit}</td><td class="small muted">${how}</td></tr>`;
- el("xcOut").innerHTML=`<div class="panel"><h3>Step 1 — Resolve each feeder current into a phasor</h3><div class="tw"><table><thead><tr><th>Quantity</th>${F.map(f=>`<th class="num">${esc(f.n)}</th>`).join("")}<th>Unit</th><th>Formula</th></tr></thead><tbody>
+ el("xcOut").innerHTML=`<div class="panel"><h3>Step 1 — Resolve each feeder current into a phasor</h3><div class="tw"><table><thead><tr><th>Quantity</th>${F.map((f,i)=>xTh(i,esc(f.n))).join("")}<th>Unit</th><th>Formula</th></tr></thead><tbody>
  ${row("φ = cos⁻¹(PF)",f=>f4(f.phi,2),"deg","φ = ACOS(PF)")}${row("Import angle θi",f=>sg(f.ti,2),"deg","Lag −φ · Lead +φ · Unity 0")}${row("Direction shift",f=>f.sh,"deg","Export adds 180°")}${row("Final angle θ",f=>sg(f.th,2),"deg","θ = θi + shift")}${row("θ in −180…+180",f=>sg(f.thN,2),"deg","same direction")}
  ${row("|I| × CT (common basis)",f=>f4(f.Ic),"A","scale by CT")}${row("Re = |I| cos θ",f=>sg(f.re),"A","in phase with V")}${row("Im = |I| sin θ",f=>sg(f.im),"A","below axis = lagging")}${row("MF = CT × PT",f=>f.MF,"—","applied once")}
  ${row("P = √3·V·I·cos θ·MF",f=>sg(f.P,6),"kW","+ Import")}${row("Q = −√3·V·I·sin θ·MF",f=>sg(f.Q,6),"kVAr","+ lagging")}${row("S = √(P²+Q²)",f=>f4(f.S,6),"kVA","never add these")}${row("Quadrant",f=>f.quad,"—","QI +P+Q · QII −P+Q · QIII −P−Q · QIV +P−Q")}
@@ -1909,7 +1911,7 @@ function calcX(){const c=UI.xc,r=xCalc(c);const el=id=>document.getElementById(i
  ${one("All feeder voltages equal?",r.sameV?"Yes":"No","—","Iref method valid only on a common bus")}${one("P from Iref",sg(r.Pi,6),"kW","√3·V1·|Iref|·cos θref·PT1")}${one("Q from Iref",sg(r.Qi,6),"kVAr","−√3·V1·|Iref|·sin θref·PT1")}${one("Current method = power method?",r.match?"Match":"Differ","—","",1)}
  ${one("Iref to inject (secondary)",f4(r.Isec),"A","")}${one("Scaling factor (#)",r.fac+" : 1","—","smallest whole factor keeping feed ≤ limit",1)}${one("Current fed to reference meter",f4(r.fed),"A","PF and direction unchanged",1)}${one("Expected summator energy","= "+r.fac+" × reference","—","multiply before comparing")}</tbody></table></div></div></div>
  <div class="panel"><h3>The final calculation, written out</h3><ol class="mono small" style="padding-left:20px;line-height:1.9">
- <li>ΣRe = ${F.map(f=>sg(f.re)).join(" ")} = ${sg(r.sRe)}</li><li>ΣIm = ${F.map(f=>sg(f.im)).join(" ")} = ${sg(r.sIm)}</li><li>|Iref| = √((${f4(r.sRe)})² + (${f4(r.sIm)})²) = √${f4(r.sRe**2+r.sIm**2,5)} = ${f4(r.Ir)} A</li>
+ <li>ΣRe = ${F.map((f,i)=>`<b style="color:${XCOL[i]}">${sg(f.re)}</b>`).join(" ")} = <b style="color:${XREF}">${sg(r.sRe)}</b></li><li>ΣIm = ${F.map((f,i)=>`<b style="color:${XCOL[i]}">${sg(f.im)}</b>`).join(" ")} = <b style="color:${XREF}">${sg(r.sIm)}</b></li><li>|Iref| = √((${f4(r.sRe)})² + (${f4(r.sIm)})²) = √${f4(r.sRe**2+r.sIm**2,5)} = <b style="color:${XREF}">${f4(r.Ir)} A</b></li>
  <li>θref = atan2(${sg(r.sIm)}, ${sg(r.sRe)}) = ${sg(r.thr,2)}°</li><li>cos θref = ${sg(r.cr)} → PFref ${f4(r.PFr)}, ${r.dirR}</li><li>Q sign = −sin(${sg(r.thr,2)}°) = ${sg(r.qs)} → ${r.natR}. Resultant in ${r.quadR}</li>
  <li>Scalar (wrong): Σ|I| = ${f4(r.scalI)} A against the true ${f4(r.Ir)} A — ${(r.overI*100).toFixed(1)}% high</li></ol></div>
  ${xExplain(r)}`;
@@ -2026,7 +2028,7 @@ function vStds(){return `<div class="head"><div><h1>Standards (IS · IEC · CEA)
 Object.assign(VIEWS,{annex:vAnnex,calc:vCalc,regime:vRegime,qbank:vQbank,care:vCare,stds:vStds});
 (function(){const oc=navCount;navCount=function(id){if(id==="regime"){const a=xAllTests();return `${a.filter(t=>XR(t.id).status!=="PENDING").length}/${a.length}`}if(id==="qbank"){const n=["secure","cpri","aptransco"].reduce((s,t)=>s+XD.qbank[t].filter(q=>XQR(t+":"+q.id).answer.trim()).length,0);const tot=["secure","cpri","aptransco"].reduce((s,t)=>s+XD.qbank[t].length,0);return `${n}/${tot}`}if(id==="annex")return "72+7";return oc(id)}})();
 (function(){const oh=VIEWS.home;VIEWS.home=function(){const h=oh();const a=xAllTests(),k=xCount(a);
- const ban=`<div class="panel"><h3>CPRI programme — Annexure-I (APTRANSCO letter dt 23.11.2026)</h3><div class="row" style="gap:8px"><button class="btn pri" data-go="annex">Letter & Annexure-I (72 cases + D1–D7)</button><button class="btn" data-go="calc">Summator calculator & phasors</button><button class="btn" data-go="regime">Test regime · ${k.PASS}/${a.length} passed</button><button class="btn" data-go="qbank">Questions: Secure · CPRI · APTRANSCO</button><button class="btn" data-go="care">Care to be taken</button><button class="btn" data-go="stds">Standards</button><button class="btn" data-xact="xlsx">Excel workbook</button></div></div>`;
+ const ban=`<div class="panel"><h3>CPRI programme — Annexure-I (APTRANSCO letter dt 23.11.2026)</h3><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px">${[["annex","Letter & Annexure-I","72 cases + D1–D7, recomputed"],["calc","Summator calculator","Step-by-step phasors, M1–M4 → Iref"],["regime","Test regime",`Type · Routine · FAT · SAT — ${k.PASS}/${a.length} passed`],["qbank","Question bank","Secure · CPRI · APTRANSCO"],["care","Care to be taken","Metering, billing, witnessing"],["stds","Standards","IS · IEC · CEA"]].map(x=>`<button class="card" data-go="${x[0]}" style="text-align:left;cursor:pointer;white-space:normal"><b>${x[1]}</b><span class="small muted" style="display:block">${x[2]}</span></button>`).join("")}<button class="card" data-xact="xlsx" style="text-align:left;cursor:pointer;white-space:normal"><b>Excel workbook</b><span class="small muted" style="display:block">Calculator, phasor steps, CPRI test guide</span></button></div></div>`;
  const i=h.indexOf('<div class="verdict');return i>0?h.slice(0,i)+ban+h.slice(i):ban+h}})();
 (function(){const ob=buildIdx;buildIdx=function(){ob();
  xAllTests().forEach(t=>IDX.push({k:t.grpName+" "+t.id,t:t.name,s:t.acc,go:()=>{const m={A:"typeA",B:"typeB"};UI.xReg=t.id.startsWith("T-")?(t.grp==="A"?"typeA":"typeB"):t.id.startsWith("R-")?"routine":t.id.startsWith("F-")?"fat":t.id.startsWith("S-")?"sat":"cpri";go("regime");openX(t.id)}}));
@@ -2060,6 +2062,129 @@ function xField(e){const el=e.target,d=el.dataset;const v=el.type==="checkbox"?e
  if(el.id==="xcPre"&&v){loadCase(v);render();return}}
 document.addEventListener("input",e=>{if(e.target.matches("select,input[type=checkbox],input[type=date]"))return;xField(e)});
 document.addEventListener("change",e=>{if(e.target.matches("select,input[type=checkbox],input[type=date]"))xField(e)});
+
+// ================= KNOW BEFORE YOU ASK — step-by-step lessons =================
+const LESSONS=[
+ {g:"Vector summation",t:"Add P and Q first; work out kVA last",tag:"ENG",
+  sit:"Two feeders supply one consumer in the same 15-minute block. Feeder A carries 8 kW and 2 kVAr. Feeder B carries 4 kW and 3 kVAr. What kVA should the summator bill?",
+  steps:["Wrong way (scalar): find each feeder's kVA first. A = √(8² + 2²) = √68 = 8.246 kVA. B = √(4² + 3²) = √25 = 5.000 kVA.","Add them: 8.246 + 5.000 = 13.246 kVA.","Right way (vector): add the signed kW: ΣP = 8 + 4 = 12 kW.","Add the signed kVAr: ΣQ = 2 + 3 = 5 kVAr.","Only now take kVA: S = √(12² + 5²) = √(144 + 25) = √169 = 13.000 kVA.","Compare: 13.246 − 13.000 = 0.246 kVA, which is 1.9% too high by the scalar method."],
+  res:"Correct billed demand = 13.000 kVA, not 13.246 kVA.",
+  why:"kVA is a magnitude. Magnitudes at different angles cannot be added directly; only their components can.",
+  ask:"Ask Secure to show the exact arithmetic order (Question B1). At FAT, inject these two values and check the summator shows 13.000."},
+ {g:"Vector summation",t:"Opposite power factors expose a scalar summator",tag:"ENG",
+  sit:"Feeder A: 8 kW at lagging PF with +6 kVAr. Feeder B: 8 kW at leading PF with −6 kVAr. Same block.",
+  steps:["Each feeder's kVA: √(8² + 6²) = √100 = 10 kVA (both feeders).","Scalar sum: 10 + 10 = 20 kVA.","Vector: ΣP = 8 + 8 = 16 kW; ΣQ = +6 + (−6) = 0 kVAr.","S = √(16² + 0²) = 16 kVA.","Overstatement = (20 − 16) ÷ 16 = 25%."],
+  res:"Scalar addition over-bills by 25% when one feeder lags and the other leads.",
+  why:"The lagging and leading kVAr cancel; a scalar method cannot see the cancellation. The more the power factors differ, the larger the error.",
+  ask:"Use this pair as a quick live test in the first meeting: a correct summator must show 16 kVA."},
+ {g:"Maximum demand",t:"Maximum demand is coincident, not the sum of feeder MDs",tag:"SRC",
+  sit:"Feeder A peaks at 16 kVA in block 3, when B draws 7 kVA. Feeder B peaks at 14 kVA in block 6, when A draws 7 kVA. (Both at the same PF, so kVA adds within a block.)",
+  steps:["Block 3 combined: 16 + 7 = 23 kVA.","Block 6 combined: 7 + 14 = 21 kVA.","Coincident MD = the highest combined block = 23 kVA.","Wrong method: add each feeder's own MD: 16 + 14 = 30 kVA.","Difference: 30 − 23 = 7 kVA, i.e. 30% too high."],
+  res:"Bill 23 kVA (coincident), not 30 kVA.",
+  why:"The two peaks never happened at the same time. Adding them bills demand the consumer never drew.",
+  ask:"Ask whether individual feeder MDs and times are also kept (Question B3) — they are needed for disputes."},
+ {g:"Vector summation",t:"A full three-feeder block worked through",tag:"ILL",
+  sit:"132 kV consumer, three feeders, one 15-minute block. F1: 2,496 kWh and +1,044 kVArh. F2 (capacitor banks): 1,590 kWh and −276 kVArh. F3: 2,480 kWh and +720 kVArh.",
+  steps:["ΣkWh = 2,496 + 1,590 + 2,480 = 6,566 kWh.","ΣkVArh = 1,044 − 276 + 720 = 1,488 kVArh (F2's leading kVArh subtracts).","kVAh = √(6,566² + 1,488²) = √(43,112,356 + 2,214,144) = √45,326,500 = 6,732.496 kVAh.","Demand for a 15-min block = kVAh × 4 = 26,929.98 kVA.","Scalar check: feeder kVAh = 2,705.541 + 1,613.777 + 2,582.402 = 6,901.720 → × 4 = 27,606.88 kVA.","Scalar error = 27,606.88 − 26,929.98 = 676.90 kVA (2.51%)."],
+  res:"Correct demand 26,929.98 kVA; scalar method 27,606.88 kVA (+2.51%).",
+  why:"Even with modest PF differences, the error runs into hundreds of kVA on an EHT consumer — a real money difference every month.",
+  ask:"Bring these numbers to FAT and ask the summator to reproduce them to the last decimal (Test 7)."},
+ {g:"Tariff",t:"How leading kVArh is treated changes the bill",tag:"TBC",
+  sit:"Same block as above. The tariff order may (a) net lag and lead, (b) count lag only, or (c) count lead as lag.",
+  steps:["(a) Netted: ΣkVArh = 1,044 − 276 + 720 = 1,488 → kVAh 6,732.496 → 26,929.98 kVA.","(b) Lag only (lead = 0): ΣkVArh = 1,044 + 720 = 1,764 → kVAh = √(6,566² + 1,764²) = 6,798.827 → 27,195.31 kVA.","(c) Lead as lag (absolute): ΣkVArh = 1,044 + 276 + 720 = 2,040 → kVAh = 6,875.606 → 27,502.42 kVA.","Spread between (a) and (c) = 572.44 kVA (2.1%) on the same physical block."],
+  res:"Three legal-looking answers from one block; only the APERC order decides which is right.",
+  why:"This is a tariff rule, not an engineering choice. If it is not fixed in writing, the summator's default will decide your bill.",
+  ask:"Ask APTRANSCO for the rule (Question P2) and Secure to show it is a logged parameter (Question C2)."},
+ {g:"Maximum demand",t:"Block or sliding window changes MD",tag:"TBC",
+  sit:"Two feeders, eight 15-minute sub-blocks. The combined peak straddles the 10:30 boundary (sub-blocks 2 and 3).",
+  steps:["Fixed 30-min blocks average two sub-blocks at a time, then take kVA. Best fixed block (10:30–11:00): ΣP 41 MW, ΣQ 15 MVAr → 43.658 MVA.","A 30-min sliding window moving in 15-min steps includes the pair 2 + 3: ΣP = 51 MW, ΣQ = 18.5 MVAr.","S = √(51² + 18.5²) = 54.252 MVA.","Difference: 54.252 − 43.658 = 10.594 MVA, i.e. 24.3% more."],
+  res:"The same data gives 43.658 MVA (fixed) or 54.252 MVA (sliding).",
+  why:"A fixed block can split a peak in two. Which method bills is set by the tariff order (open point OP1).",
+  ask:"Confirm the method in writing before CPRI (Question P1); check the summator supports it (Question C5)."},
+ {g:"Metrology",t:"CT/PT phase error grows at low power factor",tag:"ENG",
+  sit:"Combined CT + PT phase displacement Δφ = 6 minutes of arc. What error does that add to kW?",
+  steps:["Convert: 1 minute = 0.000291 rad, so 6′ = 6 × 0.000291 = 0.001745 rad.","Error formula: εP ≈ tan φ × Δφ (ratio errors aside).","At PF 0.5: φ = 60°, tan φ = 1.732 → εP = 1.732 × 0.001745 = 0.302%.","At PF 0.95: tan φ = 0.329 → εP = 0.329 × 0.001745 = 0.057%.","Class 0.2S limit at PF 0.5 (0.1 Ib to Imax) is ±0.3%: the instrument transformers alone use it all up."],
+  res:"6′ of phase error adds 0.30% at PF 0.5 but only 0.06% at PF 0.95.",
+  why:"Firmware cannot recover what the CT never delivered. Phase displacement must be caught on the CT/PT certificates and at SAT.",
+  ask:"Ask for CT/PT phase displacement in minutes at 5%, 20%, 100% current (SAT test S-05)."},
+ {g:"Time",t:"A clock offset can invent a peak",tag:"ILL",
+  sit:"F1 runs 15 MW / 5 MVAr except 30 MW / 9 MVAr in 10:30–10:45. F2 runs the same except its peak is in 10:45–11:00. F2's meter clock is 5 minutes slow.",
+  steps:["True peak in either block: ΣP = 30 + 15 = 45 MW; ΣQ = 9 + 5 = 14 MVAr → S = √(45² + 14²) = 47.127 MVA.","With F2 5 min slow, its peak is stamped 10:40–10:55, so 5 of its peak minutes fall in the 10:30–10:45 block.","F2 average in that block: P = (10 × 15 + 5 × 30) ÷ 15 = 20.000 MW; Q = (10 × 5 + 5 × 9) ÷ 15 = 6.333 MVAr.","Block total: ΣP = 30 + 20 = 50 MW; ΣQ = 9 + 6.333 = 15.333 MVAr → S = √(50² + 15.333²) = 52.298 MVA.","Error: 52.298 vs 47.127 = 11.0% higher than anything that happened."],
+  res:"A 5-minute clock error fabricates an MD 11% above the real one.",
+  why:"Coincident MD is only valid if every meter's interval k is the same clock period.",
+  ask:"Demand GPS/NTP on every meter, an offset alarm, and rejection — not silent re-alignment (Annexure-I D1, D5)."},
+ {g:"Data integrity",t:"Zero-filling a missing feeder is a critical failure",tag:"RISK",
+  sit:"In the three-feeder block above, F3's data (2,480 kWh, 720 kVArh) never arrives.",
+  steps:["If the summator fills zero: ΣkWh = 2,496 + 1,590 = 4,086; ΣkVArh = 1,044 − 276 = 768.","kVAh = √(4,086² + 768²) = 4,157.55 → × 4 = 16,630.20 kVA.","True value was 26,929.98 kVA: zero-fill under-bills by 38.2%.","If it repeats the previous block instead, the figure is invented data."],
+  res:"The block must be flagged INVALID_INCOMPLETE and recovered from F3's meter memory — never zero, never the last value.",
+  why:"Silent substitution makes the bill legally indefensible and can move MD either way.",
+  ask:"Ask Secure to show the code path on comms loss (Question D1); watch D2–D4 at CPRI."},
+ {g:"Configuration",t:"A multiplying factor change must be effective-dated",tag:"RISK",
+  sit:"F2's CT is changed from 200/1 to 400/1 at 14:07 inside the 14:00–14:15 block. PT ratio 1,200. MF changes from 240 to 480. Load stays 6,000 kW, so the meter's secondary reads 25.0 W before and 12.5 W after.",
+  steps:["Correct: (7 min × 25.0 × 240 + 8 min × 12.5 × 480) ÷ 15 = (42,000 + 48,000) ÷ 15 = 6,000 kW.","Wrong — old MF for the whole block: (7 × 25.0 + 8 × 12.5) ÷ 15 × 240 = 18.333 × 240 = 4,400 kW (26.7% low).","Wrong — new MF applied back to 14:00: 18.333 × 480 = 8,800 kW (46.7% high)."],
+  res:"Only the effective-dated method gives the true 6,000 kW.",
+  why:"Every MF change must carry an exact HH:MM:SS, an authorised user ID, and never apply backwards.",
+  ask:"Check FAT test F-12 and Question D7."},
+ {g:"Data integrity",t:"Register rollover must not create negative energy",tag:"ENG",
+  sit:"A 6-digit secondary register reads 999,987.5 at the start of a block and 000,012.3 at the end. MF = 480.",
+  steps:["Naive subtraction: 12.3 − 999,987.5 = −999,975.2 (nonsense, or zero if clipped).","Correct: (register maximum − old) + new = (1,000,000 − 999,987.5) + 12.3 = 24.8 units.","Primary energy = 24.8 × 480 = 11,904 kWh."],
+  res:"Interval = 24.8 units (11,904 kWh), flagged as a rollover.",
+  why:"A negative or zero interval corrupts MD and the monthly total.",
+  ask:"FAT test F-14 and Question D6."},
+ {g:"Annexure-I",t:"An exporting leading feeder books lagging kVAr (the QII trap)",tag:"ENG",
+  sit:"Annexure-I case 1: M1 = 0.02 Ib, PF 1.0, Import; M2 = 0.10 Ib, PF 0.5 lag, Import; M3 = Ib, PF 0.8 lead, Export.",
+  steps:["Angles: M1 0°; M2 −60° (lag); M3 +36.87° (lead) + 180° (export) = 216.87°.","Real parts: 0.0200 + 0.0500 − 0.8000 = −0.7300.","Imaginary parts: 0.0000 − 0.0866 − 0.6000 = −0.6866.","|Iref| = √(0.7300² + 0.6866²) = 1.0022 Ib; angle = atan2(−0.6866, −0.7300) = −136.75°.","cos(−136.75°) = −0.7284 → Export at PF 0.7284. −sin(−136.75°) = +0.685 → lagging kVAr.","So the resultant is in QII: −P with +Q."],
+  res:"Iref = 1.0022 Ib at −136.75°, PF 0.7284, Export, lagging kVAr (QII) — exactly as in the letter.",
+  why:"Reversing a leading current turns its kVAr from capacitive to inductive. A summator that assumes 'export means lead' books this kVArh to the wrong register.",
+  ask:"Open this case in the Summator calculator; ask Secure Question G3."},
+ {g:"Annexure-I",t:"Why a net (signed) total needs an absolute limit",tag:"ENG",
+  sit:"One feeder imports 1.00 Ib, another exports 0.90 Ib. Each meter is within Class 0.2S but 0.2% off in the worst direction.",
+  steps:["Gross flows: 1.00 and 0.90. Net = 1.00 − 0.90 = 0.10 Ib.","Worst-case error in absolute terms: 0.2% × 1.00 + 0.2% × 0.90 = 0.0038 Ib.","As a share of the net: 0.0038 ÷ 0.10 = 3.8%.","As a share of the gross: 0.0038 ÷ 1.90 = 0.2%."],
+  res:"Both meters are within class, yet the net can be 3.8% wrong.",
+  why:"A ±0.2%-of-net limit would wrongly fail a correct summator. State net limits in absolute energy or as % of gross.",
+  ask:"Raise with CPRI (Question C7) and add to the letter's acceptance note."},
+ {g:"Principles",t:"Who holds the truth: the data hierarchy L1 to L4",tag:"SRC",
+  sit:"When the summator and the meters disagree, which one wins?",
+  steps:["L1 — the ABT/SEM feeder meters' own interval records. Never edited, never discarded.","L2 — the summator's aggregation, derived from L1.","L3 — an independent recomputation by MDAS/HES from the same L1 records.","L4 — the billing engine applying the tariff to L2 (checked against L3)."],
+  res:"L1 is the legal record; L2 must always be reproducible from it by L3.",
+  why:"If the summator's result cannot be rebuilt from raw meter data, it cannot be defended in a dispute.",
+  ask:"Ask for raw data export (Question D4) and plan the MDAS shadow recompute (SAT S-10)."},
+ {g:"Principles",t:"Quadrants are named by signs, not by lag/lead words",tag:"ENG",
+  sit:"Meter displays and vendors use 'Q1', 'lag', 'lead', 'forward' loosely. Which register should advance?",
+  steps:["IEC 62053-23 load convention: +P = import, +Q = lagging (inductive).","QI = +P, +Q (import, lagging). QII = −P, +Q (export, lagging).","QIII = −P, −Q (export, leading). QIV = +P, −Q (import, leading).","Name every register by the signs of P and Q, never by words."],
+  res:"QI +P+Q · QII −P+Q · QIII −P−Q · QIV +P−Q.",
+  why:"A display flag may be a firmware state after netting, not the geometric quadrant.",
+  ask:"Ask for the OBIS → quadrant → sign mapping table (Question B4)."},
+ {g:"Principles",t:"Four gates decide GO or NO-GO",tag:"SRC",
+  sit:"After all tests, how is the final decision taken?",
+  steps:["G1 Algorithmic — Tests 7, 8, 30: vector kVA, coincident MD, independent recompute. Zero tolerance breaches.","G2 Data integrity — Tests 12 to 16: clock offset, drift, missing, duplicate, out-of-order. Zero silent substitution.","G3 Tariff/regulatory — Tests 1, 6, 11: four-quadrant netting, opposite flow, TOD. Exactly per APERC.","G4 Interoperability — Test 28: a third-party SEM read over DLMS/COSEM."],
+  res:"Any gate failed = NO-GO, back to the manufacturer. All passed = GO to shadow billing.",
+  why:"The gates stop a summator from passing on arithmetic alone while failing on data or tariff rules.",
+  ask:"Track them in Validate → Tests & gates."}
+];
+(function(){const ord=[];LESSONS.forEach(l=>{if(!ord.includes(l.g))ord.push(l.g)});const sorted=ord.flatMap(g=>LESSONS.filter(l=>l.g===g));LESSONS.length=0;sorted.forEach(x=>LESSONS.push(x))})();
+function vBrief2(){const groups=[...new Set(LESSONS.map(l=>l.g))];
+ return `<div class="head"><div><h1>Know before you ask</h1><p>Sixteen short lessons to carry into every meeting with Secure Meters, CPRI or APTRANSCO. Each one starts with the situation, works it out step by step, and only then states the result, why it matters and what to ask. Labels show whether a lesson is source-backed, a principle, illustrative, or still to be confirmed.</p></div></div>
+ <div class="panel"><h3>Lessons</h3><div class="chips">${LESSONS.map((l,i)=>`<a class="chip" href="#brief" data-xlesson="${i}">${i+1}. ${esc(l.t)}</a>`).join("")}</div></div>
+ ${groups.map(g=>`<div class="panel"><h3>${esc(g)}</h3><div class="cards" style="grid-template-columns:repeat(auto-fill,minmax(440px,1fr))">${LESSONS.map((l,i)=>l.g!==g?"":`<div class="card" id="lesson-${i}">
+  <div class="row" style="justify-content:space-between;align-items:center"><span class="mono small muted">Lesson ${i+1}</span>${tagH(l.tag)}</div><h3 style="margin:4px 0 8px">${esc(l.t)}</h3>
+  <p class="small"><b>The situation.</b> ${esc(l.sit)}</p>
+  <p class="small" style="margin-top:8px"><b>Work it out, step by step</b></p><ol class="small" style="padding-left:20px;margin:4px 0;line-height:1.6">${l.steps.map(s=>`<li>${esc(s)}</li>`).join("")}</ol>
+  <div class="okbox" style="margin-top:8px"><b>Result:</b> ${esc(l.res)}</div>
+  <p class="small" style="margin-top:8px"><b>Why it matters.</b> ${esc(l.why)}</p>
+  <p class="small know" style="margin-top:6px"><b>What to ask or check.</b> ${esc(l.ask)}</p></div>`).join("")}</div></div>`).join("")}
+ <div class="grid"><div class="panel c7"><h3>What they may say — and your counter</h3><div class="tw"><table><thead><tr><th style="width:38%">Manufacturer says</th><th>Your response</th></tr></thead><tbody>${TRAPS.map(t=>`<tr><td><b>${esc(t.say)}</b></td><td>${esc(t.counter)}</td></tr>`).join("")}</tbody></table></div></div>
+  <div class="panel c5"><h3>Meeting playbook</h3><ol style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:7px">${PLAYBOOK.map(p=>`<li>${esc(p)}</li>`).join("")}</ol>
+  <div class="infobox" style="margin-top:12px">Work out your expected values before any test: open <a href="#calc">Summator calculator & phasors</a>, enter the injection, and note Iref, PFref, quadrant and kVA.</div></div></div>
+ <div class="panel"><h3>Five tiers of tolerance — classify every discrepancy before judging it</h3><p class="small muted" style="margin-bottom:8px">When the summator and the expected value differ, first decide which tier the difference belongs to; only then judge pass or fail.</p><div class="tw"><table><thead><tr><th>Tier</th><th>Covers</th><th>Rule</th></tr></thead><tbody>
+  <tr><td>1 · Meter accuracy</td><td>Error already in the ABT/SEM meter (Class 0.2S)</td><td>Summator must replicate it, not "fix" it</td></tr>
+  <tr><td>2 · Summator computation</td><td>Rounding vs reference calculator</td><td>Declared before testing ${tagH("TBC")}</td></tr>
+  <tr><td>3 · Data integrity</td><td>Missing, duplicate, zero-filled, altered blocks</td><td>Zero tolerance for silent substitution</td></tr>
+  <tr><td>4 · Tariff</td><td>Block length, TOD, netting, MD rules</td><td>Exactly per APERC order ${tagH("TBC")}</td></tr>
+  <tr><td>5 · Contractual</td><td>Vendor spec, audit trails, cyber logs</td><td>Exactly per agreed specification</td></tr></tbody></table></div></div>`}
+VIEWS.brief=vBrief2;
+document.addEventListener("click",e=>{const a=e.target.closest("[data-xlesson]");if(!a)return;e.preventDefault();e.stopPropagation();const el=document.getElementById("lesson-"+a.dataset.xlesson);if(el){el.scrollIntoView({behavior:"smooth",block:"start"});el.style.outline="2px solid var(--accent)";setTimeout(()=>el.style.outline="",1600)}},true);
+(function(){const ob=buildIdx;buildIdx=function(){ob();LESSONS.forEach((l,i)=>IDX.push({k:"Lesson "+(i+1),t:l.t,s:l.res,go:()=>{go("brief");setTimeout(()=>{const el=document.getElementById("lesson-"+i);if(el)el.scrollIntoView({block:"start"})},60)}}))}})();
 
 // ================= INIT =================
 function init(){
