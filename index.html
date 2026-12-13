@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EHT Digital Summator Dashboard</title>
-<meta name="claude:search" content="Interactive dashboard for validating an EHT multi-feeder digital summator at CPRI: Annexure-I test cases, a summator calculator with step-by-step phasor diagrams, type, routine, FAT and SAT test registers, question banks and a glossary. Engineers record results, answers and checks, and export them.">
+<meta name="claude:search" content="Interactive dashboard for validating an EHT multi-feeder digital summator at CPRI: a stage-by-stage path, Annexure-I test cases, a summator calculator with step-by-step phasor diagrams, type, routine, FAT and SAT test registers, question banks, care checklists, print pack and a glossary.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
@@ -2031,7 +2031,7 @@ Object.assign(VIEWS,{annex:vAnnex,calc:vCalc,regime:vRegime,qbank:vQbank,care:vC
  const ban=`<div class="panel"><h3>CPRI programme — Annexure-I (APTRANSCO letter dt 23.11.2026)</h3><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px">${[["annex","Letter & Annexure-I","72 cases + D1–D7, recomputed"],["calc","Summator calculator","Step-by-step phasors, M1–M4 → Iref"],["regime","Test regime",`Type · Routine · FAT · SAT — ${k.PASS}/${a.length} passed`],["qbank","Question bank","Secure · CPRI · APTRANSCO"],["care","Care to be taken","Metering, billing, witnessing"],["stds","Standards","IS · IEC · CEA"]].map(x=>`<button class="card" data-go="${x[0]}" style="text-align:left;cursor:pointer;white-space:normal"><b>${x[1]}</b><span class="small muted" style="display:block">${x[2]}</span></button>`).join("")}<button class="card" data-xact="xlsx" style="text-align:left;cursor:pointer;white-space:normal"><b>Excel workbook</b><span class="small muted" style="display:block">Calculator, phasor steps, CPRI test guide</span></button></div></div>`;
  const i=h.indexOf('<div class="verdict');return i>0?h.slice(0,i)+ban+h.slice(i):ban+h}})();
 (function(){const ob=buildIdx;buildIdx=function(){ob();
- xAllTests().forEach(t=>IDX.push({k:t.grpName+" "+t.id,t:t.name,s:t.acc,go:()=>{const m={A:"typeA",B:"typeB"};UI.xReg=t.id.startsWith("T-")?(t.grp==="A"?"typeA":"typeB"):t.id.startsWith("R-")?"routine":t.id.startsWith("F-")?"fat":t.id.startsWith("S-")?"sat":"cpri";go("regime");openX(t.id)}}));
+ xAllTests().forEach(t=>IDX.push({k:t.grpName+" "+t.id,t:t.name,s:t.acc,go:()=>{const m={A:"typeA",B:"typeB"};UI.xReg=t.id.startsWith("T-")?(t.grp==="A"?"typeA":"typeB"):t.id.startsWith("R-")?"routine":t.id.startsWith("F-")?"fat":t.id.startsWith("S-")?"sat":"cpri";go({typeA:"typetests",typeB:"typetests",routine:"routine",fat:"fat",sat:"sat",cpri:"cpri"}[UI.xReg]||"regime");openX(t.id)}}));
  ["secure","cpri","aptransco"].forEach(tb=>XD.qbank[tb].forEach(q=>IDX.push({k:{secure:"Secure Q",cpri:"CPRI Q",aptransco:"APTRANSCO Q"}[tb]+" "+q.id,t:q.q,s:q.good,go:()=>{UI.xQ=tb;UI.xQcat="ALL";go("qbank")}})));
  XD.stds.forEach(s=>IDX.push({k:"Standard",t:s.std,s:s.title,go:()=>go("stds")}));
  Object.entries(XD.care).forEach(([h,it])=>it.forEach(x=>IDX.push({k:"Care · "+h,t:x,s:"",go:()=>go("care")})));
@@ -2045,7 +2045,7 @@ document.addEventListener("click",async e=>{const t=e.target.closest("[data-xan]
  if(d.xtest){openX(d.xtest);return}
  if(d.xqt){UI.xQ=d.xqt;UI.xQcat="ALL";render();return}
  if(d.xqc){UI.xQcat=d.xqc;render();return}
- if(d.xload){loadCase(d.xload);go("calc");return}
+ if(d.xload){calcDrawer(d.xload);return}
  if(d.xstep){UI.xStep=+d.xstep;calcX();return}
  if(d.xpv){UI.xPv=d.xpv;render();return}
  if(d.xact==="qcopy"||d.xact==="qcopyA"){const txt=xQText(d.xact==="qcopyA");try{await navigator.clipboard.writeText(txt);toast("Copied to clipboard")}catch(err){offer("questions-"+UI.xQ+".txt",txt)}}
@@ -2287,6 +2287,146 @@ function lessonRefs(text){const out=[];const re=/(Secure|CPRI|APTRANSCO) questio
  const tr=/\b(FAT|SAT|Annexure-I) tests? ((?:[FSD]-?\d+(?:–[FSD]?-?\d+)?(?: and )?)+)/g;
  while((m=tr.exec(text))){m[2].split(/ and |–/).forEach(id=>{id=id.trim();if(/^D\d$/.test(id)||/^[FS]-\d+$/.test(id)){const t=xAllTests().find(z=>z.id===id);if(t)out.push({k:t.id,t:t.name,s:t.acc})}})}
  return out}
+
+// ================= RESTRUCTURE: one clear path, stage by stage, no back-and-forth =================
+Object.assign(IC,{
+ path:'<circle cx="5" cy="6" r="2"/><circle cx="19" cy="18" r="2"/><path d="M7 6h6a3 3 0 0 1 0 6H11a3 3 0 0 0 0 6h6"/>',
+ print:'<path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/>',
+ flag:'<path d="M5 21V4h11l-2 4 2 4H5"/>'
+});
+NAV.length=0;
+NAV.push(
+ ["1 · Start here"],["home","Command centre","home"],["journey","Your path, stage by stage","path"],["print","Print pack & downloads","print"],
+ ["2 · The assignment"],["annex","Letter, scope & Annexure-I","annex"],["stds","IS / IEC / CEA standards","stds"],["billing","Open points & tariff decisions","bill"],
+ ["3 · Learn before you go"],["brief","Know before you ask","brief"],["quadrants","Four quadrants","quad"],["arch","Architecture & audit","arch"],["anomalies","Anomaly forensics","anom"],["security","Cybersecurity","sec"],["interop","Interoperability","inter"],
+ ["4 · Calculate"],["calc","Summator calculator & phasors","calc"],["labs","Calculation labs","labs"],["examples","Worked examples","ex"],
+ ["5 · Tests, stage by stage"],["regime","Test stages overview","regime"],["typetests","Type tests (Group A & B)","tests"],["routine","Routine tests","check"],["fat","Factory acceptance (FAT)","check"],["cpri","CPRI validation (Annexure-I)","flag"],["sat","SAT & shadow billing","check"],["tests","30-test protocol & gates","tests"],["checklist","Field checklist","check"],
+ ["6 · Questions"],["qbank","Question bank: Secure · CPRI · APTRANSCO","qb"],["oem","Manufacturer questions (detailed 38)","oem"],
+ ["7 · Care to be taken"],["care","Care checklists (all stages)","care"],
+ ["8 · Reference"],["glossary","Glossary, symbols & abbreviations","gloss"],["library","Source library (decks, infographics)","ex"],["records","Save, export, import","rec"]
+);
+
+// ---------- stage definitions ----------
+const CARE_KEYS=Object.keys(XD.care);
+const STAGES=[
+ {id:"S0",name:"Prepare",when:"Now, before any meeting",goal:"Understand the assignment, the standards and the core ideas; settle APTRANSCO's own decisions.",
+  read:[["annex","Letter, scope & Annexure-I"],["stds","IS / IEC / CEA standards"],["brief","Know before you ask (16 lessons)"],["quadrants","Four quadrants"],["glossary","Glossary & abbreviations"],["library","Source decks"]],
+  print:["letter","lessons","gloss","qapt"],q:{aptransco:["*"]},care:[5],tests:[],calc:true},
+ {id:"S1",name:"Desk review with M/s Secure",when:"First technical meeting",goal:"Get written answers on the algorithm, tariff logic, data integrity, time sync, security and interoperability.",
+  read:[["arch","Architecture & audit"],["anomalies","Anomaly forensics"],["billing","Open points & tariff decisions"],["security","Cybersecurity"],["interop","Interoperability"],["oem","Manufacturer questions (38)"]],
+  print:["qsecure","qoem"],q:{secure:["B","C","D","E","F","H"]},care:[5],tests:[],calc:true},
+ {id:"S2",name:"Type-test report review",when:"Before the factory visit",goal:"Confirm every type test exists for the exact hardware and firmware supplied.",
+  read:[["typetests","Type tests (Group A & B)"],["stds","Standards"]],print:["type"],q:{secure:["A"],cpri:["C15"]},care:[5],tests:["typetests"]},
+ {id:"S3",name:"Factory: routine tests & FAT",when:"At M/s Secure's works",goal:"Witness routine tests and test sampled units as a system with your own data and calculator.",
+  read:[["routine","Routine tests"],["fat","FAT"],["calc","Summator calculator"],["examples","Worked examples"]],print:["routinefat","care"],q:{secure:["D","G6","F1","F3","B9"],aptransco:["P10","P11"]},care:[3],tests:["routine","fat"],calc:true},
+ {id:"S4",name:"CPRI validation",when:"At CPRI, Bengaluru",goal:"Run the 72 Annexure-I cases and D1–D7; record (i)–(iv) for every case.",
+  read:[["cpri","CPRI validation (Annexure-I)"],["tests","30-test protocol & gates"],["checklist","Field checklist"]],print:["cases","qcpri","care"],q:{cpri:["*"],secure:["G"],aptransco:["P7","P9"]},care:[2],tests:["cpri","tests"],calc:true},
+ {id:"S5",name:"Site acceptance (SAT)",when:"At the substation",goal:"Prove wiring, CT/PT ratios, time sync, comms and alarms on the live system; 72-hour burn-in.",
+  read:[["sat","SAT & shadow billing"],["checklist","Field checklist"],["quadrants","Four quadrants"]],print:["sat","care"],q:{secure:["E","F5","F6","F7","F8"],aptransco:["P5","P15","P16"]},care:[4,0],tests:["sat"]},
+ {id:"S6",name:"Shadow billing & go-live",when:"First billing cycle",goal:"Bill in parallel, reconcile block by block with MDAS, then decide GO / NO-GO.",
+  read:[["sat","Shadow billing"],["billing","Open points & tariff decisions"],["tests","Gates G1–G4"]],print:["sat","care"],q:{aptransco:["P1","P2","P3","P4","P13"],secure:["C"]},care:[1],tests:["sat","tests"]}
+];
+const VNAME=Object.fromEntries(NAV.filter(n=>n.length>1).map(n=>[n[0],n[1]]));
+function stageQs(spec){const out=[];Object.entries(spec||{}).forEach(([tb,sel])=>{XD.qbank[tb].forEach(q=>{if(sel.includes("*")||sel.some(s=>q.id===s||(s.length===1&&q.id[0]===s)))out.push([tb,q])})});return out}
+const ADDR={secure:"M/s Secure Meters",cpri:"CPRI team",aptransco:"APTRANSCO"};
+function qCard(tb,q){const k=tb+":"+q.id,r=XQR(k);return `<div class="card"><div class="row" style="justify-content:space-between;align-items:center"><span class="mono"><b>${esc(q.id)}</b> <span class="small muted">to ${ADDR[tb]}</span></span><span class="pill st-pend">${esc(q.cat)}</span></div>
+ <p style="margin:6px 0"><b>${esc(q.q)}</b></p><p class="small"><b>Evidence:</b> ${esc(q.ev)}</p><p class="small know"><b>Good answer / red flag:</b> ${esc(q.good)}</p>
+ <label class="f" style="margin-top:6px">Answer received<textarea data-xqa="${k}" data-f="answer" rows="2">${esc(r.answer)}</textarea></label>
+ <label class="f" style="max-width:200px">Verdict<select data-xqa="${k}" data-f="verdict">${["Pending","Satisfactory","Partial","Red flag"].map(o=>`<option ${r.verdict===o?"selected":""}>${o}</option>`).join("")}</select></label></div>`}
+function careBlock(idxs){return idxs.map(si=>{const h=CARE_KEYS[si],items=XD.care[h];return `<div class="card"><h3>${esc(h)}</h3>${items.map((x,i)=>{const id=`care${si}_${i}`;return `<label class="small" style="display:flex;gap:8px;margin-top:6px;align-items:flex-start"><input type="checkbox" data-xchk="${id}" ${XR(id).status==="PASS"?"checked":""} style="margin-top:3px"> <span>${esc(x)}</span></label>`}).join("")}</div>`}).join("")}
+function stageExtras(sid,{showTests=false}={}){const s=STAGES.find(x=>x.id===sid);const qs=stageQs(s.q);
+ return `<div class="panel" style="border-top:3px solid var(--accent)"><h3>At this stage — ${esc(s.name)}</h3><p class="small muted">${esc(s.goal)}</p>
+ <div class="row" style="gap:8px;margin-top:8px">${s.print.map(p=>`<button class="btn sm" data-xprint="${p}">Print: ${esc(PRINTS[p].t)}</button>`).join("")}${s.calc?`<button class="btn sm" data-xact="xlsx">Excel workbook</button>`:""}</div></div>
+ ${s.care.length?`<div class="panel"><h3>Care to be taken at this stage</h3><div class="cards" style="grid-template-columns:repeat(auto-fill,minmax(420px,1fr))">${careBlock(s.care)}</div></div>`:""}
+ ${qs.length?`<div class="panel"><h3>Questions to ask at this stage (${qs.length})</h3><p class="small muted" style="margin-bottom:8px">Answers typed here are the same records as in the Question bank.</p><div class="cards" style="grid-template-columns:repeat(auto-fill,minmax(380px,1fr))">${qs.map(([tb,q])=>qCard(tb,q)).join("")}</div></div>`:""}`}
+function stripHead(html){const i=html.indexOf('<div class="seg"');if(i<0)return html;let s=html.slice(html.indexOf('</div>',i)+6);if(/^\s*<\/div>/.test(s))s=s.replace(/^\s*<\/div>/,'');return s}
+function regBody(tab){const o=UI.xReg;UI.xReg=tab;const h=vRegime();UI.xReg=o;return stripHead(h)}
+function annexBody(tab){const o=UI.xAn;UI.xAn=tab;const h=vAnnex();UI.xAn=o;return stripHead(h)}
+const sHead=(t,p,stage)=>`<div class="head"><div><h1>${t}</h1><p>${p}</p></div>${stage?`<span class="pill st-info">Stage ${stage}</span>`:""}</div>`;
+
+// ---------- stage views ----------
+function vTypeTests(){return sHead("Type tests — Group A and Group B","Done once, on samples of the design, by an NABL-accredited lab; valid only for the exact hardware, firmware and enclosure tested. Review the reports before the factory visit. Click any row for the input, what to observe, records and red flags, and to record the result.","2")+regBody("typeA")+regBody("typeB")+stageExtras("S2")}
+function vRoutine(){return sHead("Routine tests","Done by the manufacturer on every unit; one certificate per serial number. Witness a sample at the factory.","3")+regBody("routine")+stageExtras("S3")}
+function vFat(){return sHead("Factory acceptance test (FAT)","Sampled units tested as a system — real 0.2S feeder meters, a phantom loading kit, the summator, and your own calculator — witnessed by the APTRANSCO team.","3")+regBody("fat")}
+function vCpri(){const tabs=[["equal","Part 2 · 36 equal-load cases"],["mixed","Part 3 · 36 mixed-mode cases"],["dtests","Part 4 · D1–D7"],["exec","Part 5 · Integration & acceptance"],["limits","Part 1 · Accuracy limits"]];
+ const t=UI.xCp||"equal";
+ return sHead("CPRI validation — Annexure-I","Everything you need at CPRI on one page: the 72 load/PF cases with expected values, the functional tests D1–D7, integration periods and acceptance. 'Calculate' opens the full working beside the table — you stay on this page.","4")+
+ `<div class="seg" style="flex-wrap:wrap;align-self:flex-start">${tabs.map(x=>`<button class="${t===x[0]?"on":""}" data-xcp="${x[0]}">${x[1]}</button>`).join("")}</div>`+annexBody(t)+stageExtras("S4")}
+function vSat(){return sHead("SAT, shadow billing and periodical testing","On site the risk moves from arithmetic to field wiring, instrument transformers and clocks. Then bill in parallel for at least one cycle before switching.","5–6")+regBody("sat")+stageExtras("S5")+stageExtras("S6")}
+function vRegimeOverview(){const all=xAllTests(),k=xCount(all);const map=[["typetests","Type tests (A & B)",XD.typeTests],["routine","Routine tests",XD.routine],["fat","FAT",XD.fat],["cpri","CPRI D1–D7",XD.dtests],["sat","SAT",XD.sat]];
+ return sHead("Test stages overview",`${all.length} tests in the order the summator meets them. ${k.PASS} passed · ${k.FAIL} failed · ${k.PENDING} pending.`)+
+ `<div class="cards" style="grid-template-columns:repeat(auto-fill,minmax(220px,1fr))">${map.map(m=>{const c=xCount(m[2]);return `<button class="card" data-go="${m[0]}" style="text-align:left;cursor:pointer"><b>${m[1]}</b><span class="small muted" style="display:block">${c.PASS}/${m[2].length} passed${c.FAIL?` · ${c.FAIL} failed`:""}</span></button>`}).join("")}<button class="card" data-go="tests" style="text-align:left;cursor:pointer"><b>30-test protocol & gates</b><span class="small muted" style="display:block">G1–G4 decide GO / NO-GO</span></button></div>`+regBody("overview")}
+VIEWS.typetests=vTypeTests;VIEWS.routine=vRoutine;VIEWS.fat=vFat;VIEWS.cpri=vCpri;VIEWS.sat=vSat;VIEWS.regime=vRegimeOverview;
+
+// Letter view: letter-first tabs (Parts remain available)
+(function(){const ov=vAnnex;VIEWS.annex=function(){const h=ov();return h.replace('<h1>Letter & Annexure-I</h1>','<h1>Letter, scope & Annexure-I</h1>')}})();
+
+// ---------- calculation drawer (no page change) ----------
+function calcDrawer(k){loadCase(k);const r=xCalc(UI.xc);const c=UI.xc;
+ drawer(esc(c.label),`<span class="pill st-info">${r.quadR}</span>`,`${phasorSVG(r,5,"steps")}${xLegend(r)}
+ <div style="margin-top:10px;overflow-x:auto"><table><thead><tr><th>Feeder</th><th>|I| (A)</th><th>θ</th><th>Re</th><th>Im</th><th>Quadrant</th></tr></thead><tbody>${r.fs.filter(f=>f.Ic>0).map((f,i)=>`<tr><td style="color:${XCOL[i]}"><b>${esc(f.n)}</b></td><td class="mono">${f4(f.Ic)}</td><td class="mono">${sg(f.th,2)}°</td><td class="mono">${sg(f.re)}</td><td class="mono">${sg(f.im)}</td><td>${f.quad}</td></tr>`).join("")}
+ <tr style="background:var(--accent-soft)"><td style="color:${XREF}"><b>Iref</b></td><td class="mono"><b>${f4(r.Ir)}</b></td><td class="mono"><b>${sg(r.thr,2)}°</b></td><td class="mono">${sg(r.sRe)}</td><td class="mono">${sg(r.sIm)}</td><td><b>${r.quadR}</b></td></tr></tbody></table></div>
+ <ol class="small mono" style="padding-left:20px;line-height:1.8"><li>ΣRe = ${sg(r.sRe)}; ΣIm = ${sg(r.sIm)}</li><li>|Iref| = √(${f4(r.sRe**2+r.sIm**2,5)}) = ${f4(r.Ir)} A = ${f4(r.IinIb)} Ib</li><li>θref = atan2(ΣIm, ΣRe) = ${sg(r.thr,2)}°</li><li>PFref = |cos θref| = ${f4(r.PFr)} · ${r.dirR} · ${r.natR}</li><li>Reference meter feed: ${f4(r.fed)} A at factor ${r.fac}:1</li></ol>
+ <button class="btn sm" data-go="calc">Open in the full calculator (all steps, all feeders)</button>`)}
+
+// ---------- print pack ----------
+function pdoc(title,body){return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(title)}</title><style>body{font:10.5pt Arial,sans-serif;margin:14mm;color:#111}h1{font-size:15pt;margin:0 0 4px}h2{font-size:12pt;margin:16px 0 6px}p.meta{color:#555;font-size:9pt;margin:0 0 10px}table{border-collapse:collapse;width:100%;margin:6px 0 12px}th,td{border:1px solid #888;padding:4px 5px;font-size:9pt;vertical-align:top;text-align:left}th{background:#e8edf5}td.b{height:24px;min-width:60px}.box{display:inline-block;width:11px;height:11px;border:1px solid #333;margin-right:6px;vertical-align:-1px}li{margin:3px 0}@page{size:A4 landscape;margin:10mm}</style></head><body><h1>${esc(title)}</h1><p class="meta">EHT Digital Summator — CPRI validation (APTRANSCO letter dt 23.11.2026) · printed ${new Date().toLocaleDateString("en-IN")}</p>${body}</body></html>`}
+const ptable=(head,rows)=>`<table><thead><tr>${head.map(h=>`<th>${esc(h)}</th>`).join("")}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(c=>c===""?'<td class="b"></td>':`<td>${esc(c)}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+function qPrint(tb){return ptable(["ID","Category","Question","Evidence to demand","Good answer / red flag","Answer received","Verdict"],XD.qbank[tb].map(q=>{const r=XQR(tb+":"+q.id);return [q.id,q.cat,q.q,q.ev,q.good,r.answer||"",r.verdict==="Pending"?"":r.verdict]}))}
+function testPrint(list){return ptable(["ID","Test","Input applied","What to observe","Acceptance","Observed result","Pass / Fail","Sign"],list.map(t=>[t.id,t.name,t.input,t.observe||t.input,t.acc,XR(t.id).obs||"",XR(t.id).status==="PENDING"?"":stLabel(XR(t.id).status),""]))}
+const PRINTS={
+ letter:{t:"Letter, scope & limits",f:()=>pdoc("APTRANSCO letter to CPRI — summary, scope and acceptance limits",`<h2>Reference</h2><p>Lr.No.CE/Proj/SE/(220/132kV Proj)EE/MRT/DEE/MRT/D.No.405/2026, dt 23.11.2026 — Chief Engineer/Projects, APTRANSCO to Joint Director & HOD (CS&CD), CPRI Bengaluru. Subject: validation of M/s Secure Meters make Digital Summator for aggregation of billing parameters from multiple ABT/SEM meters.</p><h2>Test arrangement</h2><ul><li>3 ABT/SEM feeder meters, Class 0.2S, same CT/PT ratio, connected to the summator</li><li>1 standalone reference meter loaded through the phantom kit with Iref, PFref and direction (usable up to 2 Ib; # scaling above)</li><li>Common voltage; GPS time on all meters</li><li>Integration periods 15 min and 5 min</li><li>72 load/PF cases (36 equal-load + 36 mixed-mode) + D1–D7 + about 18 second-period repeats</li></ul><h2>IS 14697:2021 Table 11A — Class 0.2S limits adopted</h2>${ptable(["Current range","PF","Limit %","Test points"],XD.limits.map(l=>[...l]))}<h2>Corrections to the letter</h2><ul>${XD.corrections.map(x=>`<li>${esc(x)}</li>`).join("")}</ul><h2>Open points to settle before testing</h2><ul>${XD.openPts.map(x=>`<li><span class="box"></span>${esc(x)}</li>`).join("")}</ul>`)},
+ cases:{t:"Annexure-I case sheet (72 + D1–D7)",f:()=>{const c=UI.xc;const eq=XD.eq36.map((e,i)=>{const I=eqI(e[0]),Ir=3*I,fac=Ir<=c.refMax?1:Math.ceil(Ir/c.refMax);return ["A"+(i+1),`${e[0]} · ${e[1]} · ${e[2]==="I"?"I-I-I":"E-E-E"}`,`${f4(Ir/c.Ib,2)} Ib, ${e[1]}, ${e[2]==="I"?"Import":"Export"}`,fac+":1","","","","","",""]});
+  const mx=Array.from({length:36},(_,i)=>{const cs=caseMixed(i+1);let re=0,im=0;cs.feeders.forEach(f=>{const p=phasorOf(f.I,f.pf,f.m);re+=p[0];im+=p[1]});const Ir=Math.hypot(re,im),th=Math.atan2(im,re)/RAD;return [String(i+1),`${cs.set}: `+cs.feeders.map((f,j)=>`M${j+1} ${f.I===1?"Ib":f.I+" Ib"} ${f.pf} ${f.m==="I"?"Imp":"Exp"}`).join("; "),`${f4(Ir)} Ib, PF ${f4(Math.abs(Math.cos(th*RAD)))}, ${sg(th,2)}°, ${Math.cos(th*RAD)>0?"Import":"Export"}`,"1:1","","","","","",""]});
+  const H=["Case","Settings","Expected reference (Iref, PF, mode)","Factor","(i) Σ feeder energy","(ii) Expected aggregate","(iii) Summator output","(iv) Reference × factor","Pass / Fail","Sign"];
+  return pdoc("Annexure-I test case sheet",`<p>Record the four quantities for every case. Ib = ${c.Ib} A, Imax = ${c.Imax} A, reference limit ${c.refMax} A. Integration period: ____ min. Date: ________ Ambient: ____ °C.</p><h2>Part 2 — Equal-load cases A1–A36</h2>${ptable(H,eq)}<h2>Part 3 — Mixed-mode cases 1–36</h2>${ptable(H,mx)}<h2>Part 4 — Functional tests D1–D7</h2>${testPrint(XD.dtests)}`)}},
+ type:{t:"Type-test observation sheet",f:()=>pdoc("Type tests T-01 to T-32 — observation sheet",`<p>Confirm each report covers the exact hardware revision and firmware hash supplied. Levels are usual IS 14697 / IEC values — confirm against the edition certified.</p><h2>Group A — meter-derived</h2>${testPrint(XD.typeTests.filter(t=>t.grp==="A"))}<h2>Group B — summator-specific</h2>${testPrint(XD.typeTests.filter(t=>t.grp==="B"))}`)},
+ routinefat:{t:"Routine & FAT sheet",f:()=>pdoc("Routine tests and FAT — witness sheet",`<h2>FAT set-up</h2><ul>${XD.fatSetup.map(x=>`<li>${esc(x)}</li>`).join("")}</ul><h2>Routine tests (every unit)</h2>${testPrint(XD.routine)}<h2>FAT tests</h2>${testPrint(XD.fat)}<h2>F-04 procedure</h2><ol>${XD.f04.map(x=>`<li>${esc(x)}</li>`).join("")}</ol>`)},
+ sat:{t:"SAT & shadow-billing sheet",f:()=>pdoc("SAT, shadow billing and periodical testing",`<h2>SAT tests</h2>${testPrint(XD.sat)}<h2>Shadow billing</h2><ol>${XD.shadow.map(x=>`<li>${esc(x)}</li>`).join("")}</ol><h2>Periodical testing</h2><ul>${XD.periodic.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`)},
+ qsecure:{t:"Questions to M/s Secure (54)",f:()=>pdoc("Questionnaire to M/s Secure Meters",qPrint("secure"))},
+ qcpri:{t:"Questions to the CPRI team (17)",f:()=>pdoc("Questions to the CPRI team",qPrint("cpri"))},
+ qapt:{t:"Decisions for APTRANSCO (16)",f:()=>pdoc("Decisions APTRANSCO must take before testing",qPrint("aptransco"))},
+ qoem:{t:"Manufacturer questions (detailed 38)",f:()=>pdoc("Manufacturer questions — detailed set",ptable(["ID","Question","Why it matters","Evidence","Answer received","Verdict"],[...OEM,...(ST.custom||[])].map(q=>{const r=oRec(q.id);return [q.id,q.q,q.why||"",q.ev||"",r.answer||"",r.verdict&&r.verdict!=="Pending"?r.verdict:""]})))},
+ care:{t:"Care checklists",f:()=>pdoc("Care to be taken — checklists",CARE_KEYS.map(h=>`<h2>${esc(h)}</h2><ul style="list-style:none;padding-left:0">${XD.care[h].map(x=>`<li><span class="box"></span>${esc(x)}</li>`).join("")}</ul>`).join(""))},
+ lessons:{t:"Know before you ask (16 lessons)",f:()=>pdoc("Know before you ask — 16 lessons",LESSONS.map((l,i)=>`<h2>Lesson ${i+1}. ${esc(l.t)}</h2><p><b>Situation.</b> ${esc(l.sit)}</p><ol>${l.steps.map(s=>`<li>${esc(s)}</li>`).join("")}</ol>${(l.more||[]).map(m=>`<p>${esc(m)}</p>`).join("")}${(l.tbls||[]).map(t=>`${t.cap?`<p><b>${esc(t.cap)}</b></p>`:""}${ptable(t.head,t.rows)}`).join("")}<p><b>Result.</b> ${esc(l.res)}</p><p><b>Why it matters.</b> ${esc(l.why)}</p><p><b>Ask / check.</b> ${esc(l.ask)}</p>`).join(""))},
+ gloss:{t:"Glossary & abbreviations",f:()=>pdoc("Glossary, symbols and abbreviations",`<h2>Symbols</h2>${ptable(["Symbol","Meaning","Unit","Source","Used in"],NOMEN.map(n=>n.map(String)))}<h2>Terms and abbreviations</h2>${ptable(["Term","Plain meaning","Engineering meaning"],GLOSS.map(g=>[g[0],g[1]||"",g[2]||""]))}`)}
+};
+async function xSave(name,text){try{const d=window.claude&&window.claude.use?await window.claude.use("downloads"):null;if(d){await d.save({filename:name,data:text});toast("Download offered: "+name);return}}catch(e){if(e&&e.code==="declined"){toast("Download declined");return}}
+ try{const u=URL.createObjectURL(new Blob([text],{type:"text/html"}));const a=document.createElement("a");a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();toast("Downloading "+name)}catch(e){offer(name,text)}}
+function vPrint(){return sHead("Print pack & downloads","Each item downloads as a print-ready page (A4 landscape) with blank columns for your observations. Open the file and print it from your browser. Answers and results you have already recorded are filled in.")+
+ STAGES.map(s=>`<div class="panel"><h3>${s.id.replace("S","Stage ")} · ${esc(s.name)} <span class="small muted">— ${esc(s.when)}</span></h3><div class="row" style="gap:8px">${s.print.map(p=>`<button class="btn" data-xprint="${p}">${esc(PRINTS[p].t)}</button>`).join("")}${s.calc?`<button class="btn" data-xact="xlsx">Excel workbook (calculator, phasor steps, CPRI test guide)</button>`:""}</div></div>`).join("")+
+ `<div class="panel"><h3>Everything</h3><div class="row" style="gap:8px">${Object.entries(PRINTS).map(([k,p])=>`<button class="btn sm" data-xprint="${k}">${esc(p.t)}</button>`).join("")}<button class="btn sm" data-xact="xlsx">Excel workbook</button></div></div>`}
+
+// ---------- journey ----------
+function vJourney(){return sHead("Your path, stage by stage","Start at Stage 0 and work down. Each stage says what to read, what to print, whom to ask what, which tests apply and what care to take. Everything links to its own page; nothing is repeated elsewhere.")+
+ `<div class="panel"><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px">${STAGES.map(s=>`<a class="card" href="#journey" data-xjs="${s.id}" style="text-align:left;text-decoration:none;color:inherit;border-top:3px solid var(--accent)"><b>${s.id.replace("S","Stage ")}</b><span class="small" style="display:block">${esc(s.name)}</span></a>`).join("")}</div></div>`+
+ STAGES.map(s=>{const qs=stageQs(s.q);const by={};qs.forEach(([tb,q])=>{(by[tb]=by[tb]||[]).push(q.id)});const ans=qs.filter(([tb,q])=>XQR(tb+":"+q.id).answer.trim()).length;
+  return `<div class="panel" id="stage-${s.id}" style="border-left:4px solid var(--accent)"><div class="row" style="justify-content:space-between;align-items:baseline"><h3 style="margin:0">${s.id.replace("S","Stage ")} · ${esc(s.name)}</h3><span class="small muted">${esc(s.when)}</span></div><p class="small" style="margin:6px 0 10px">${esc(s.goal)}</p>
+  <div class="cards" style="grid-template-columns:repeat(auto-fill,minmax(250px,1fr))">
+   <div class="card"><b>1. Read</b><ul class="small" style="padding-left:18px;margin:6px 0">${s.read.map(r=>`<li><a href="#${r[0]}" data-go="${r[0]}">${esc(r[1])}</a></li>`).join("")}</ul></div>
+   <div class="card"><b>2. Print</b><ul class="small" style="padding-left:18px;margin:6px 0">${s.print.map(p=>`<li><a href="#print" data-xprint="${p}">${esc(PRINTS[p].t)}</a></li>`).join("")}${s.calc?`<li><a href="#calc" data-xact="xlsx">Excel workbook</a></li>`:""}</ul></div>
+   <div class="card"><b>3. Ask — whom, what</b><ul class="small" style="padding-left:18px;margin:6px 0">${Object.entries(by).map(([tb,ids])=>`<li><a href="#qbank" data-xqgo="${tb}">${ADDR[tb]}</a>: ${ids.length} questions (${ids.slice(0,6).join(", ")}${ids.length>6?"…":""})</li>`).join("")||"<li>—</li>"}</ul><span class="small muted">${ans}/${qs.length} answered</span></div>
+   <div class="card"><b>4. Tests & calculations</b><ul class="small" style="padding-left:18px;margin:6px 0">${s.tests.map(t=>`<li><a href="#${t}" data-go="${t}">${esc(VNAME[t]||t)}</a></li>`).join("")}${s.calc?`<li><a href="#calc" data-go="calc">Summator calculator & phasors</a></li>`:""}${!s.tests.length&&!s.calc?"<li>—</li>":""}</ul></div>
+   <div class="card"><b>5. Care to be taken</b><ul class="small" style="padding-left:18px;margin:6px 0">${s.care.map(i=>`<li><a href="#care" data-go="care">${esc(CARE_KEYS[i])}</a> (${XD.care[CARE_KEYS[i]].length} checks)</li>`).join("")||"<li>—</li>"}</ul></div>
+  </div></div>`}).join("")}
+VIEWS.journey=vJourney;VIEWS.print=vPrint;
+
+// ---------- counts ----------
+(function(){const oc=navCount;navCount=function(id){const c=l=>`${l.filter(t=>XR(t.id).status!=="PENDING").length}/${l.length}`;
+ if(id==="typetests")return c(XD.typeTests);if(id==="routine")return c(XD.routine);if(id==="fat")return c(XD.fat);if(id==="cpri")return "72+"+c(XD.dtests);if(id==="sat")return c(XD.sat);if(id==="annex")return "";return oc(id)}})();
+
+// ---------- home: replace the programme strip with the stage path ----------
+(function(){const oh=VIEWS.home;VIEWS.home=function(){let h=oh();const a=h.indexOf('<div class="panel"><h3>CPRI programme');if(a>=0){const b=h.indexOf('</div></div>',h.indexOf('</button></div>',a))+12;h=h.slice(0,a)+h.slice(b)}
+ const strip=`<div class="panel"><h3>Your path — start at Stage 0</h3><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px">${STAGES.map(s=>`<button class="card" data-xjs="${s.id}" style="text-align:left;cursor:pointer;white-space:normal;border-top:3px solid var(--accent)"><b>${s.id.replace("S","Stage ")}</b><span class="small" style="display:block">${esc(s.name)}</span><span class="small muted" style="display:block">${esc(s.when)}</span></button>`).join("")}</div>
+ <div class="row" style="gap:8px;margin-top:10px"><button class="btn pri" data-go="journey">Open your path</button><button class="btn" data-go="print">Print pack</button><button class="btn" data-go="annex">Read the letter</button><button class="btn" data-go="calc">Summator calculator</button><button class="btn" data-xact="xlsx">Excel workbook</button></div></div>`;
+ const i=h.indexOf('<div class="verdict');return i>0?h.slice(0,i)+strip+h.slice(i):strip+h}})();
+
+// ---------- events ----------
+document.addEventListener("click",e=>{const t=e.target.closest("[data-xprint],[data-xjs],[data-xqgo],[data-xcp]");if(!t)return;e.preventDefault();e.stopPropagation();const d=t.dataset;
+ if(d.xprint){const p=PRINTS[d.xprint];xSave(d.xprint.replace(/[^a-z]/gi,"")+"-"+p.t.replace(/[^A-Za-z0-9]+/g,"-").replace(/-+$/,"")+".html",p.f());return}
+ if(d.xjs){go("journey");setTimeout(()=>{const el=document.getElementById("stage-"+d.xjs);if(el){el.scrollIntoView({behavior:"smooth",block:"start"});el.style.outline="2px solid var(--accent)";setTimeout(()=>el.style.outline="",1500)}},60);return}
+ if(d.xqgo){UI.xQ=d.xqgo;UI.xQcat="ALL";go("qbank");return}
+ if(d.xcp){UI.xCp=d.xcp;render();return}},true);
 
 // ================= INIT =================
 function init(){
