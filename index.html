@@ -2525,6 +2525,140 @@ document.addEventListener("click",e=>{const t=e.target.closest("[data-btab],[dat
  if(t.dataset.xlgo){UI.bTab="lessons";go("brief");setTimeout(()=>{const el=document.getElementById("lesson-"+t.dataset.xlgo);if(el){el.scrollIntoView({block:"start"});el.style.outline="2px solid var(--accent)";setTimeout(()=>el.style.outline="",1500)}},80)}},true);
 (function(){const oh=VIEWS.home;VIEWS.home=function(){const h=oh();const i=h.indexOf('</div></div>');const p=`<div class="panel" style="border-left:4px solid var(--dc2)"><h3>Find fast</h3><div class="row" style="gap:6px;flex-wrap:wrap">${[[4,"15-min sub-blocks: fixed vs sliding window"],[7,"Clock offset of one feeder"],[2,"Three-feeder block worked"],[10,"MF change mid-block"]].map(x=>`<button class="btn sm" data-xlgo="${x[0]}">${x[1]}</button>`).join("")}<a class="btn sm" href="#arch">Architecture in pictures</a><a class="btn sm" href="#anomalies">Anomalies in pictures</a><a class="btn sm" href="#security">Cybersecurity in pictures</a><a class="btn sm" href="#interop">Interoperability in pictures</a></div></div>`;return i>0?h.slice(0,i+12)+p+h.slice(i+12):p+h}})();
 
+// ================= Global depth levels, plain-word panels, final report, new source decks =================
+(function(){const css=`body:not(.d1) .only1{display:none!important}
+.depthbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12.5px;padding:7px 12px;border-radius:8px;border:1px dashed var(--line);color:var(--muted)}
+.depthbar button{border:1px solid var(--line);background:var(--panel);border-radius:6px;padding:2px 9px;font:inherit;cursor:pointer}
+.depthbar button[data-depth="2"]{color:var(--dc2)}.depthbar button[data-depth="3"]{color:var(--dc3)}.depthbar button[data-depth="4"]{color:var(--dc4)}
+.tw.dl2,table .dl2{border-left:0!important;padding-left:inherit}
+td.dl2,th.dl2{border-left:0!important}
+.tw.dl2{box-shadow:inset 3px 0 0 var(--dc2)}.tw.dl3{box-shadow:inset 3px 0 0 var(--dc3)}
+.panel.dl3:not(.dlb){border-left:4px solid var(--dc3)!important;padding-left:14px}.panel.dl4:not(.dlb){border-left:4px solid var(--dc4)!important;padding-left:14px}
+.rep-go{border-left:6px solid var(--pass)}.rep-nogo{border-left:6px solid var(--fail,#c0392b)}.rep-inc{border-left:6px solid #d48806}
+.rep-big{font-size:22px;font-weight:800;margin:2px 0 4px}`;const s=document.createElement("style");s.textContent=css;document.head.appendChild(s)})();
+
+// ---- new source decks (Dec 2026 uploads) ----
+MEDIA.decks.push({id:"d11",t:"Digital Summator Acceptance Protocol",n:15},{id:"d12",t:"Shadow Billing and MDAS Validation",n:14},{id:"d13",t:"Smart Meter Summator FAT Protocol (F-01–F-19)",n:15},{id:"d14",t:"CPRI Digital Summator Validation",n:13},{id:"d15",t:"Digital Summator Commissioning Guide (SAT)",n:15},{id:"d16",t:"Group A Type Testing (T-01–T-22)",n:15},{id:"d17",t:"Summator Testing Lifecycle SOP",n:15},{id:"d18",t:"Group B Summator Type Testing (T-23–T-32)",n:15},{id:"d19",t:"Routine Testing Protocol (R-01–R-07)",n:13});
+
+// ---- what each level means (used in the hint and the banner) ----
+DEPTH_TXT[1]=["Basic","a plain-words summary and pictures on every page; tables and procedures are hidden.","--dc1"];
+DEPTH_TXT[2]=["Engineering","adds procedures, inputs, acceptance values, tables and calculations.","--dc2"];
+DEPTH_TXT[3]=["Advanced","adds standards, equipment, records to collect and detailed procedures.","--dc3"];
+DEPTH_TXT[4]=["Forensic","shows everything, including evidence to demand, red flags and counter-arguments.","--dc4"];
+
+// ---- plain words for every page (shown only at Basic) ----
+const PLAIN={
+ home:"This is your control room. It shows how far the validation has gone: which tests passed, which failed and which are still to be done. Start at 'Your path, stage by stage' if you are new.",
+ journey:"The summator is accepted in seven steps, like exams a student must pass in order: prepare, desk review, report check, factory, CPRI, site, and shadow billing. Each step lists what to read, print and ask.",
+ print:"Everything you may need on paper: question sheets, test record sheets and checklists. Each sheet has blank columns to write results in at the test bench.",
+ report:"After you record results, this page writes the final report for you: which tests passed, which the manufacturer failed, which were never done, which answers were unsatisfactory, and an overall GO or NO-GO.",
+ annex:"APTRANSCO has asked CPRI to check whether the digital summator adds the feeder meters correctly. Annexure-I is the list of test combinations: 36 with all feeders loaded the same, 36 mixed, and 7 functional checks.",
+ stds:"Standards are the rule books. IS 14697 covers the meters, IS 15959 covers how meters talk (DLMS), and CEA rules cover metering and cyber security. The summator must follow all of them.",
+ billing:"Some rules are not yet fixed: 15 or 30 minutes for maximum demand, fixed or sliding window, how leading reactive energy is billed. These must be decided before testing, or the summator cannot be judged.",
+ brief:"Sixteen short lessons on the ideas behind summation: add powers first, find the busiest 15/30 minutes, never guess missing data. Each lesson has a picture and a result.",
+ quadrants:"Power can flow in or out, and reactive power can lag or lead. That gives four combinations (quadrants). The summator must put each kind of energy in its own box.",
+ arch:"Feeder meters measure; the summator adds; an independent system adds again; the bill is trusted only when both totals agree.",
+ anomalies:"Real data has gaps, repeats and late arrivals. The summator must flag them and fetch the true reading later, never fill in a guess.",
+ security:"The summator holds money data, so it is protected like a bank locker: separate networks, passwords, sealed software, an unerasable logbook and encrypted messages.",
+ interop:"The summator must read meters of any make and give its data in open formats, so APTRANSCO is never tied to one supplier.",
+ calc:"Type in each feeder's current, voltage and power factor; the calculator shows what the summator should display and draws the arrows (phasors) step by step.",
+ labs:"Practice exercises: change the numbers and see how the total, the power factor and the maximum demand change.",
+ examples:"Fully worked examples with real-looking numbers, including the 15-minute sub-blocks and a feeder whose clock is late.",
+ regime:"All tests on one page, in the order the summator meets them: type tests (design), routine tests (every unit), FAT (factory), CPRI (lab), SAT (site).",
+ typetests:"Type tests are done once on a sample of the design. Group A checks that the box survives heat, cold, high voltage, shocks, radio noise and magnets. Group B checks the arithmetic, the clock, communication and security.",
+ routine:"Routine tests are done by the manufacturer on every single unit before dispatch: look, insulation, self-test, software seal, clock, ports and a short arithmetic check.",
+ fat:"At the factory, the summator is tested together with real meters, an artificial load and your own calculator, including power cuts, missing data and clock errors.",
+ cpri:"At CPRI the 72 Annexure-I combinations and the 7 functional checks are run. For every case write down the reference value, the feeder readings, the summator reading and the error.",
+ sat:"At site, check the real wiring, CT/PT ratios, clocks and communication, run 72 hours, then bill in parallel with the old method for a full cycle before going live.",
+ tests:"The original 30-test protocol with four go/no-go gates. Record results here or in the stage pages; both feed the final report.",
+ checklist:"A tick-list to carry at CPRI and site. Ticks are saved.",
+ qbank:"Questions to put to M/s Secure Meters, to CPRI and to APTRANSCO itself. Type the answer you get and mark it Satisfactory, Partial or Red flag.",
+ oem:"The detailed set of 38 questions for the manufacturer, with why each matters and what proof to ask for.",
+ care:"Things that commonly go wrong at each stage, as tick-lists, so nothing is missed on the day.",
+ glossary:"Every term, symbol and short form used in this dashboard, explained.",
+ library:"All your source slide decks and infographics, viewable here, including the nine decks added in December 2026.",
+ records:"Your entries save automatically. Download a backup before each major test session."
+};
+
+// ---- tag content of any view by depth ----
+const DT_MAP=[[/^(Input|What to observe|Procedure|Injection|Expected|Pass condition)/i,2],[/^(Equipment|Records|Evidence|Standard|Basis|Why it matters|Related|Set-?up)/i,3],[/^(Red|Failure|Common OEM error|Follow-up|What failure means|Ask the manufacturer|Counter)/i,4]];
+const P_MAP=[[/^Evidence/i,3],[/^(Why it matters|Related)/i,3],[/^(Good answer|Red-?flag|Common OEM error|Follow-up|What they may say)/i,4]];
+const H_MAP=[[/^(Detailed procedure|FAT test set-up|Nomenclature)/i,3],[/^(What they may say|Meeting playbook|Red flags?)/i,4]];
+function lvOf(txt,map){txt=(txt||"").trim();for(const [re,n] of map)if(re.test(txt))return n;return 0}
+function hasDl(el){return /\bdl[1-4]\b/.test(el.className)||el.closest(".dlb,.only1,[class*=' dl'],[class^='dl']")&&el.closest(".dlb,.only1,.dl2,.dl3,.dl4")}
+function tagDepth(root){if(!root||(root.id==="view"&&UI.view==="report"))return;
+ root.querySelectorAll("table").forEach(tb=>{if(tb.closest(".dlb,.dl2,.dl3,.dl4,.only1"))return;
+  const heads=[...tb.querySelectorAll("thead th")].map(th=>th.textContent.trim());
+  const entry=tb.querySelector("[data-xtest],[data-test],input,select,textarea,[data-bench]");
+  if(entry){const cols=heads.map((h,i)=>/^(Input|Procedure|Acceptance|Pass condition|Injection|Evidence|Tier|Gate|Expected|Equipment)/i.test(h)?i:-1).filter(i=>i>=0);
+   if(cols.length)tb.querySelectorAll("tr").forEach(tr=>{const c=tr.children;cols.forEach(i=>{if(c[i])c[i].classList.add("dl2")})});return}
+  const w=tb.closest(".tw")||tb;w.classList.add("dl2")});
+ root.querySelectorAll("dl dt").forEach(dt=>{if(dt.closest(".dlb")||/\bdl\d/.test(dt.className))return;const n=lvOf(dt.textContent,DT_MAP);if(n){dt.classList.add("dl"+n);let dd=dt.nextElementSibling;if(dd&&dd.tagName==="DD")dd.classList.add("dl"+n)}});
+ root.querySelectorAll("p").forEach(p=>{if(p.closest(".dlb,.only1")||/\bdl\d/.test(p.className))return;const b=p.querySelector(":scope > b:first-child");if(!b)return;const n=lvOf(b.textContent,P_MAP);if(n)p.classList.add("dl"+n)});
+ root.querySelectorAll(".panel > h3:first-child").forEach(h=>{const pn=h.parentElement;if(pn.closest(".dlb")||/\bdl\d/.test(pn.className))return;const n=lvOf(h.textContent,H_MAP);if(n)pn.classList.add("dl"+n)});
+ root.querySelectorAll("dd.redf,p.redf").forEach(e=>{if(!/\bdl\d/.test(e.className))e.classList.add("dl4")});
+}
+function depthBar(){const v=document.getElementById("view");if(!v)return;let bar=document.getElementById("depthbar");
+ const hid=[...v.querySelectorAll(".dl2,.dl3,.dl4")].filter(e=>{const n=+e.className.match(/\bdl([2-4])\b/)[1];return n>UI.depth&&!e.parentElement.closest(".dl2,.dl3,.dl4")}).length;
+ if(!hid||UI.depth===4){if(bar)bar.remove();return}
+ if(!bar){bar=document.createElement("div");bar.id="depthbar";bar.className="depthbar";const h=v.querySelector(".head");h?h.insertAdjacentElement("afterend",bar):v.prepend(bar)}
+ const d=DEPTH_TXT[UI.depth];bar.innerHTML=`<span><b style="color:var(${d[2]})">${d[0]} view</b>: ${hid} detailed item${hid>1?"s":""} hidden on this page.</span><span>Show more:</span>${[2,3,4].filter(n=>n>UI.depth).map(n=>`<button data-depth="${n}">${DEPTH_TXT[n][0]}${n===4?" (everything)":""}</button>`).join("")}`}
+function plainPanel(){const v=document.getElementById("view");const t=PLAIN[UI.view];if(!v||!t||v.querySelector("#plainp"))return;
+ const p=document.createElement("div");p.id="plainp";p.className="panel only1 dlb dl1";p.setAttribute("data-lv","BASIC — IN PLAIN WORDS");p.innerHTML=`<p style="margin:0;font-size:14px;line-height:1.55">${esc(t)}</p>`;
+ const h=v.querySelector(".head");h?h.insertAdjacentElement("afterend",p):v.prepend(p)}
+(function(){const or=render;render=function(){or();const v=document.getElementById("view");tagDepth(v);plainPanel();depthBar()}})();
+(function(){const od=drawer;drawer=function(t,p,h){od(t,p,h);tagDepth(document.getElementById("dBody"))}})();
+document.addEventListener("click",e=>{if(e.target.closest("[data-depth]"))setTimeout(()=>{depthHint();depthBar()},0)});
+
+// ---------------- FINAL REPORT ----------------
+const VERD_BAD=v=>v==="Red flag"||v==="Unsatisfactory";
+function repData(){
+ const all=xAllTests().map(t=>({id:t.id,name:t.name,grp:t.grpName,acc:t.acc,r:XR(t.id)}));
+ const orig=TESTS.map(t=>({id:"P-"+t.n,name:t.name,grp:"30-test protocol"+(t.gate?" · gate "+t.gate:""),acc:t.exp,gate:t.gate,r:(()=>{const x=tRec(t.n);return {status:x.status,obs:[x.meas&&("measured "+x.meas+(x.unit?" "+x.unit:"")),x.obs,x.oemr&&("manufacturer: "+x.oemr)].filter(Boolean).join("; "),date:x.date,rem:x.action}})()}));
+ const tests=[...all,...orig];
+ const fail=tests.filter(t=>t.r.status==="FAIL"),pend=tests.filter(t=>t.r.status==="PENDING"),pass=tests.filter(t=>t.r.status==="PASS"),na=tests.filter(t=>t.r.status==="NA");
+ const qs=[];[["secure","M/s Secure Meters"],["cpri","CPRI"],["aptransco","APTRANSCO"]].forEach(([tb,who])=>XD.qbank[tb].forEach(q=>{const r=XQR(tb+":"+q.id);qs.push({id:q.id,who,q:q.q,ans:r.answer,v:r.verdict,bb:isBB(r.answer)})}));
+ [...OEM,...(ST.custom||[])].forEach(q=>{const r=oRec(q.id);qs.push({id:"OEM-"+q.id,who:"M/s Secure (detailed 38)",q:q.q,ans:r.answer,v:r.verdict,bb:isBB(r.answer)})});
+ const qBad=qs.filter(q=>VERD_BAD(q.v)||q.bb),qPart=qs.filter(q=>q.v==="Partial"&&!q.bb),qNo=qs.filter(q=>!(q.ans||"").trim()&&q.v==="Pending");
+ const care=[];CARE_KEYS.forEach((h,si)=>XD.care[h].forEach((x,i)=>{if(XR(`care${si}_${i}`).status!=="PASS")care.push([h,x])}));
+ const chk=[];Object.entries(CHECK).forEach(([sec,items])=>items.forEach((it,i)=>{if(!ST.check[sec+i])chk.push([sec,it])}));
+ const open=OPEN.filter(p=>(ST.open[p.id]||{}).status!=="Confirmed");
+ const verdict=fail.length||qBad.length?"NO-GO":pend.length?"INCOMPLETE":"GO";
+ return {tests,fail,pend,pass,na,qs,qBad,qPart,qNo,care,chk,open,verdict}}
+const GROUP_ORDER=["Type test · Group A","Type test · Group B","Routine test","FAT","CPRI functional (Annexure-I)","SAT"];
+function vReport(){const d=repData();const by=g=>d.tests.filter(t=>t.grp===g||t.grp.startsWith(g));
+ const grps=[...GROUP_ORDER,"30-test protocol"];
+ const vtxt={"NO-GO":["rep-nogo","NO-GO","The manufacturer has failed at least one test or given an unsatisfactory answer. Do not accept until each failure is corrected and re-tested from the affected stage."],"INCOMPLETE":["rep-inc","INCOMPLETE","No failures recorded so far, but some tests have not been done or recorded. They are listed below as missed or pending."],"GO":["rep-go","GO","Every test is passed or marked not applicable, and no answer is unsatisfactory."]}[d.verdict];
+ const row=t=>`<tr ${t.id.startsWith("P-")?`data-test="${t.id.slice(2)}"`:`data-xtest="${t.id}"`} style="cursor:pointer"><td class="mono"><b>${esc(t.id)}</b></td><td><b>${esc(t.name)}</b><div class="small muted">${esc(t.grp)}</div></td><td class="small">${esc(t.r.obs||"—")}</td><td class="small">${esc(t.r.rem||"")}</td><td class="small mono">${esc(t.r.date||"")}</td></tr>`;
+ const tbl=(list,empty)=>list.length?`<div class="tw"><table><thead><tr><th>ID</th><th>Test</th><th>Observed result</th><th>Remarks</th><th>Date</th></tr></thead><tbody>${list.map(row).join("")}</tbody></table></div>`:`<p class="small muted">${empty}</p>`;
+ return `<div class="head"><div><h1>Final report</h1><p>Built live from everything you have recorded: test results (stage pages and the 30-test protocol), answers and verdicts in the question banks, care and field checklists, and open decisions. Click a row to correct its record.</p></div>
+ <div class="row"><button class="btn pri" data-xprint="report">Download report (print-ready)</button><button class="btn" data-xrepcsv="1">Download CSV</button></div></div>
+ <div class="panel ${vtxt[0]}"><span class="small muted">Overall result</span><div class="rep-big">${vtxt[1]}</div><p class="small">${vtxt[2]}</p></div>
+ <div class="kpis"><div class="kpi k-pass"><b>${d.pass.length}</b><span>tests passed</span></div><div class="kpi ${d.fail.length?"k-fail":""}"><b>${d.fail.length}</b><span>tests failed</span></div><div class="kpi"><b>${d.pend.length}</b><span>not done / not recorded</span></div><div class="kpi"><b>${d.na.length}</b><span>marked not applicable</span></div><div class="kpi ${d.qBad.length?"k-fail":""}"><b>${d.qBad.length}</b><span>red-flag answers</span></div><div class="kpi"><b>${d.qNo.length}</b><span>questions unanswered</span></div></div>
+ <div class="panel"><h3>Stage-wise summary</h3><div class="tw"><table><thead><tr><th>Stage / group</th><th>Total</th><th>Passed</th><th>Failed</th><th>Not done</th><th>N/A</th></tr></thead><tbody>${grps.map(g=>{const l=by(g);const c=s=>l.filter(t=>t.r.status===s).length;return `<tr><td><b>${esc(g)}</b></td><td>${l.length}</td><td>${c("PASS")}</td><td style="${c("FAIL")?"color:var(--fail,#c0392b);font-weight:700":""}">${c("FAIL")}</td><td>${c("PENDING")}</td><td>${c("NA")}</td></tr>`}).join("")}</tbody></table></div></div>
+ <div class="panel" style="border-left:4px solid #c0392b"><h3>1. Tests the manufacturer FAILED (${d.fail.length})</h3>${tbl(d.fail,"No test is recorded as failed.")}</div>
+ <div class="panel" style="border-left:4px solid #d48806"><h3>2. Tests NOT DONE / MISSED / not recorded (${d.pend.length})</h3><p class="small muted" style="margin-bottom:6px">Either not yet witnessed, skipped by the manufacturer, or done but not recorded here. Each must be done, or marked N/A with a reason, before acceptance.</p>${tbl(d.pend,"All tests have a recorded result.")}</div>
+ <div class="panel"><h3>3. Answers that are unsatisfactory or black-box (${d.qBad.length}) and partial (${d.qPart.length})</h3>${d.qBad.length+d.qPart.length?`<div class="tw"><table><thead><tr><th>ID</th><th>To</th><th>Question</th><th>Answer received</th><th>Verdict</th></tr></thead><tbody>${[...d.qBad,...d.qPart].map(q=>`<tr><td class="mono">${esc(q.id)}</td><td class="small">${esc(q.who)}</td><td class="small">${esc(q.q)}</td><td class="small">${esc(q.ans||"—")}</td><td><b style="color:${VERD_BAD(q.v)||q.bb?"#c0392b":"#d48806"}">${esc(q.bb&&!VERD_BAD(q.v)?"Black-box (confidentiality)":q.v)}</b></td></tr>`).join("")}</tbody></table></div>`:'<p class="small muted">None recorded.</p>'}
+ <p class="small" style="margin-top:6px">${d.qNo.length} of ${d.qs.length} questions have no answer yet. Open the Question bank to fill them.</p></div>
+ <div class="panel"><h3>4. Tests marked not applicable (${d.na.length})</h3>${tbl(d.na,"None.")}</div>
+ <div class="grid"><div class="panel c6"><h3>5. Care points not yet ticked (${d.care.length})</h3>${d.care.length?`<ul class="small" style="padding-left:18px">${d.care.slice(0,40).map(c=>`<li><b>${esc(c[0])}:</b> ${esc(c[1])}</li>`).join("")}${d.care.length>40?`<li class="muted">…and ${d.care.length-40} more</li>`:""}</ul>`:'<p class="small muted">All ticked.</p>'}</div>
+ <div class="panel c6"><h3>6. Field checklist items not ticked (${d.chk.length}) and open decisions (${d.open.length})</h3><ul class="small" style="padding-left:18px">${d.open.map(p=>`<li><b>${esc(p.id)}</b> ${esc(p.t)} <span class="muted">(${esc(p.who)})</span></li>`).join("")}${d.chk.slice(0,25).map(c=>`<li>${esc(c[0])}: ${esc(c[1])}</li>`).join("")}</ul></div></div>
+ <div class="panel"><h3>7. Tests passed (${d.pass.length})</h3>${tbl(d.pass,"None recorded yet.")}</div>`}
+VIEWS.report=vReport;
+(function(){const i=NAV.findIndex(n=>n[0]==="print");NAV.splice(i+1,0,["report","Final report (passed / failed / missed)","rec"]);try{VNAME.report="Final report"}catch(e){}})();
+PRINTS.report={t:"Final report — passed / failed / missed",f:()=>{const d=repData();const rows=l=>l.map(t=>[t.id,t.name,t.grp,t.acc||"",t.r.obs||"",t.r.rem||"",t.r.date||""]);const H=["ID","Test","Stage","Acceptance","Observed","Remarks","Date"];
+ return pdoc("Digital summator validation — final report",`<p><b>Overall result: ${d.verdict}</b> · Passed ${d.pass.length} · Failed ${d.fail.length} · Not done ${d.pend.length} · N/A ${d.na.length} · Red-flag answers ${d.qBad.length} · Unanswered questions ${d.qNo.length}</p>
+ <h2>1. Tests failed</h2>${d.fail.length?ptable(H,rows(d.fail)):"<p>None.</p>"}<h2>2. Tests not done / missed / not recorded</h2>${d.pend.length?ptable(H,rows(d.pend)):"<p>None.</p>"}
+ <h2>3. Unsatisfactory, black-box and partial answers</h2>${d.qBad.length+d.qPart.length?ptable(["ID","To","Question","Answer","Verdict"],[...d.qBad,...d.qPart].map(q=>[q.id,q.who,q.q,q.ans||"",q.bb&&!VERD_BAD(q.v)?"Black-box":q.v])):"<p>None.</p>"}
+ <h2>4. Not applicable</h2>${d.na.length?ptable(H,rows(d.na)):"<p>None.</p>"}<h2>5. Open decisions</h2>${d.open.length?ptable(["ID","Decision","Who"],d.open.map(p=>[p.id,p.t,p.who])):"<p>None.</p>"}
+ <h2>6. Care points not ticked</h2>${d.care.length?ptable(["Stage","Item"],d.care):"<p>None.</p>"}<h2>7. Tests passed</h2>${d.pass.length?ptable(H,rows(d.pass)):"<p>None.</p>"}
+ <p style="margin-top:24px">Witnessed by: ____________________ (APTRANSCO) &nbsp;&nbsp; ____________________ (CPRI) &nbsp;&nbsp; ____________________ (M/s Secure Meters)</p>`)}};
+document.addEventListener("click",e=>{const t=e.target.closest("[data-xrepcsv]");if(!t)return;e.preventDefault();const d=repData();const q=s=>`"${String(s||"").replace(/"/g,'""')}"`;
+ const lines=[["Type","ID","Item","Stage/To","Status/Verdict","Observed/Answer","Remarks","Date"].join(",")];
+ d.tests.forEach(t=>lines.push(["Test",t.id,t.name,t.grp,t.r.status,t.r.obs,t.r.rem,t.r.date].map(q).join(",")));
+ d.qs.forEach(x=>lines.push(["Question",x.id,x.q,x.who,x.bb?"Black-box":x.v,x.ans,"",""].map(q).join(",")));
+ xSave("Summator_final_report.csv",lines.join("\n"))},true);
+
 // ================= INIT =================
 function init(){
   loadLocal();
