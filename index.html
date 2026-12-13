@@ -2781,6 +2781,121 @@ renderNav=function(){let html="",si=-1,open=false;const secOf={};let cur=-1;
  if(open)html+="</div>";document.getElementById("nav").innerHTML=html};
 document.addEventListener("click",e=>{const t=e.target.closest("[data-navsec]");if(!t)return;e.preventDefault();e.stopPropagation();const i=+t.dataset.navsec;NAV_SHUT[i]=!t.classList.contains("shut");try{localStorage.setItem(LS_KEY+"-navshut",JSON.stringify(NAV_SHUT))}catch(_){}t.classList.toggle("shut");t.nextElementSibling.classList.toggle("shut");t.setAttribute("aria-expanded",!t.classList.contains("shut"))},true);
 
+// ================= Process flow chart (SVG, clickable) =================
+const FLOW_COLS=[
+ {id:"src",t:"Sources & inputs",s:"What you start with",c:"#5a6b7d",go:"library",cards:[
+  ["in","Inputs",["APTRANSCO letter D.No.405/2026","Annexure-I: 36 + 36 cases, D1–D7","IS 14697 · IS 15959 · CEA · CERT-In","Technical notes","19 source decks (checked)"],"annex"],
+  ["in","Your tools",["Summator calculator & phasors","Excel calculation workbook","Print pack (11 sheets)"],"calc"]]},
+ {id:"S0",t:"0 · Prepare",s:"Before any meeting",c:"#d9822b",go:"journey",cards:[
+  ["read","Know before you go",["16 lessons (Know before you ask)","Four quadrants","Letter, scope & Annexure-I","Standards"],"brief"],
+  ["test","Decide first",["Computational tolerance","MD: 15/30 min, block/sliding","Leading kVArh rule","Clock offset limits (D5)"],"billing"],
+  ["ask","Ask APTRANSCO",["16 questions (P-series)"],"qbank"],
+  ["rec","You record",["Open-point decisions","APTRANSCO answers"],"billing"],
+  ["out","Output",["Signed decisions","Printed question sheets"],"print"]]},
+ {id:"S1",t:"1 · Desk review",s:"First meeting with M/s Secure",c:"#0e8fa3",go:"journey",cards:[
+  ["read","Know before you go",["Architecture & audit","Anomaly forensics","Cybersecurity","Interoperability"],"arch"],
+  ["test","Design review",["Calculation sequence & sign rules","Anomaly rules frozen in writing","Firmware version & hash locked"],"arch"],
+  ["ask","Ask M/s Secure",["54 questions (A–H)","Detailed 38 manufacturer questions"],"oem"],
+  ["rec","You record",["Answer + verdict per question","Red flags / black-box answers"],"qbank"],
+  ["out","Output",["Signed algorithm declaration","Locked firmware hash"],"journey"]]},
+ {id:"S2",t:"2 · Type tests",s:"Report review, before factory",c:"#2e9e4f",go:"typetests",cards:[
+  ["read","Know before you go",["Group A vs Group B","Standards & levels"],"typetests"],
+  ["test","Group A · T-01 to T-22",["Electrical T-01–T-07","Climatic T-08–T-11","Mechanical T-12–T-15","EMC T-16–T-21 · Tamper T-22"],"typetests"],
+  ["test","Group B · T-23 to T-32",["T-23 algorithm (APTRANSCO data)","T-24–T-26 clock & time sync","T-27/28 DLMS & ports","T-29–T-32 storage, log, firmware, VAPT"],"typetests"],
+  ["ask","Ask",["M/s Secure: section A","CPRI: report validity"],"qbank"],
+  ["rec","You record",["Pass / Fail / N/A per test","Report no., date, hardware & firmware"],"typetests"],
+  ["out","Output",["Type-test reports ≤ 5 years, same build"],"typetests"]]},
+ {id:"S3",t:"3 · Factory",s:"Routine tests & FAT",c:"#7a3fb4",go:"fat",cards:[
+  ["read","Know before you go",["Worked examples","FAT rig set-up","Care checklist: factory"],"examples"],
+  ["test","Routine · R-01 to R-07",["Visual, HV, self-test","Firmware hash, RTC, ports","Short computation"],"routine"],
+  ["test","FAT · F-01 to F-19",["F-01/02 configuration","F-03–F-06 vector & MD","F-07/08 tariff boundaries","F-09–F-14 data & events","F-15–F-19 security & stress"],"fat"],
+  ["ask","Ask M/s Secure",["Sections D, G"],"qbank"],
+  ["calc","Calculate",["Expected values in calculator","Independent recompute (F-18)"],"calc"],
+  ["rec","You record",["Observed value, pass/fail, date","Care points ticked"],"fat"],
+  ["out","Output",["Routine certificate per serial","Signed FAT log"],"fat"]]},
+ {id:"S4",t:"4 · CPRI validation",s:"Annexure-I at CPRI",c:"#c0392b",go:"cpri",cards:[
+  ["read","Know before you go",["Accuracy limits (Table 11A)","# scaling, reference meter 2 Ib"],"annex"],
+  ["test","Accuracy cases",["36 equal-load (I-I-I, E-E-E)","36 mixed: S1–S6 × 6 patterns"],"cpri"],
+  ["test","Functional · D1 to D7",["D1 RTC & alignment","D2–D4 comms loss M1–M3","D5 time-sync loss · D6 restore","D7 zero input"],"cpri"],
+  ["ask","Ask CPRI",["17 questions (C-series)"],"qbank"],
+  ["calc","Calculate",["Reference value per case","Error vs band limit"],"calc"],
+  ["rec","You record",["(i) reference (ii) feeders","(iii) summator (iv) error"],"cpri"],
+  ["out","Output",["CPRI test report","Gates G1–G4 (30-test protocol)"],"tests"]]},
+ {id:"S5",t:"5 · Site (SAT)",s:"At the substation",c:"#b8860b",go:"sat",cards:[
+  ["read","Know before you go",["Four quadrants","Phase-angle error","Troubleshooting matrix"],"quadrants"],
+  ["test","SAT · S-01 to S-10",["CT/PT ratio & polarity","Live phasors vs SCADA","Time sync & comms","Sealing & alarms","72-hour burn-in · live recompute"],"sat"],
+  ["ask","Ask M/s Secure",["Sections E, F"],"qbank"],
+  ["rec","You record",["SAT log","Field checklist ticks"],"checklist"],
+  ["out","Output",["SAT sign-off","Sealed configuration record"],"sat"]]},
+ {id:"S6",t:"6 · Shadow billing",s:"First billing cycle",c:"#c2417a",go:"sat",cards:[
+  ["read","Know before you go",["Fixed block vs sliding window","Coincident MD","TOD boundary rule"],"brief"],
+  ["test","Parallel run",["30–45 days live","Hash · clock · rollover checks","Block-by-block reconciliation"],"sat"],
+  ["ask","Ask APTRANSCO",["Commercial questions P1–P4"],"qbank"],
+  ["rec","You record",["Variance per block","Exception report"],"sat"],
+  ["out","Output",["Zero-variance confirmation","Commercial sign-off"],"sat"]]},
+ {id:"fin",t:"Final report",s:"Built from all your entries",c:"#14213d",go:"report",cards:[]}
+];
+const FLOW_ICON={in:"▣",read:"✎",test:"⚑",ask:"?",rec:"✓",calc:"Σ",out:"★"};
+function flowSVG(){
+ const CW=250,G=58,X0=30,TOP=118,SH=84,CG=16;const X=i=>X0+i*(CW+G);const n=FLOW_COLS.length;const W=X0*2+n*CW+(n-1)*G;
+ const wrapT=(s,w,fs)=>{const per=Math.floor((w)/(fs*0.53));const out=[];let line="";s.split(" ").forEach(wd=>{if((line+" "+wd).trim().length>per){out.push(line.trim());line=wd}else line+=" "+wd});if(line.trim())out.push(line.trim());return out};
+ let defs=`<defs><marker id="fa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker>${FLOW_COLS.map(c=>`<marker id="fa_${c.id}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:${c.c}"/></marker>`).join("")}<filter id="fs" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="2" stdDeviation="2.5" flood-opacity=".16"/></filter></defs>`;
+ let b="";let maxY=0;
+ // title
+ b+=`<text x="${X0}" y="40" style="font-size:24px;font-weight:800;fill:var(--ink)">EHT Digital Summator — validation process flow</text><text x="${X0}" y="64" style="font-size:13px;fill:var(--muted)">Sources → seven stages (know · test · ask · calculate · record · output) → final report → GO / NO-GO. Click any box to open its page.</text>`;
+ // spine
+ FLOW_COLS.forEach((c,i)=>{const x=X(i);const isFin=c.id==="fin";
+  b+=`<g data-go="${c.go}" style="cursor:pointer"><rect x="${x}" y="${TOP}" width="${CW}" height="${SH}" rx="${isFin?42:14}" style="fill:${c.c}" filter="url(#fs)"/><text x="${x+CW/2}" y="${TOP+36}" text-anchor="middle" style="font-size:17px;font-weight:800;fill:#fff">${esc(c.t)}</text><text x="${x+CW/2}" y="${TOP+58}" text-anchor="middle" style="font-size:12px;fill:#fff;opacity:.9">${esc(c.s)}</text></g>`;
+  if(i<n-1)b+=`<line x1="${x+CW+4}" y1="${TOP+SH/2}" x2="${X(i+1)-6}" y2="${TOP+SH/2}" style="stroke:var(--muted);stroke-width:2.2" marker-end="url(#fa)"/>`;
+  // cards
+  let y=TOP+SH+34;
+  if(c.cards.length)b+=`<line x1="${x+CW/2}" y1="${TOP+SH}" x2="${x+CW/2}" y2="${y-4}" style="stroke:${c.c};stroke-width:2" marker-end="url(#fa_${c.id})"/>`;
+  c.cards.forEach((cd,k)=>{const [ty,hd,items,go]=cd;const lines=[];items.forEach(it=>wrapT(it,CW-34,12).forEach((l,j)=>lines.push([l,j===0])));const h=36+lines.length*17+8;
+   const tint=ty==="out"?c.c:"var(--panel)";const txtc=ty==="out"?"#fff":"var(--ink)";
+   b+=`<g data-go="${go}" style="cursor:pointer"><rect x="${x}" y="${y}" width="${CW}" height="${h}" rx="11" style="fill:${tint};stroke:${c.c};stroke-width:${ty==="out"?0:1.3}" filter="url(#fs)"/>`;
+   if(ty!=="out")b+=`<rect x="${x}" y="${y}" width="${CW}" height="28" rx="11" style="fill:${c.c};fill-opacity:.13"/><rect x="${x}" y="${y+18}" width="${CW}" height="10" style="fill:${c.c};fill-opacity:.13"/>`;
+   b+=`<circle cx="${x+18}" cy="${y+14}" r="9" style="fill:${ty==="out"?"#fff":c.c}"/><text x="${x+18}" y="${y+18}" text-anchor="middle" style="font-size:11px;font-weight:800;fill:${ty==="out"?c.c:"#fff"}">${FLOW_ICON[ty]}</text><text x="${x+34}" y="${y+19}" style="font-size:12.5px;font-weight:800;fill:${ty==="out"?"#fff":c.c}">${esc(hd)}</text>`;
+   lines.forEach((l,j)=>{b+=`<text x="${x+(l[1]?14:24)}" y="${y+46+j*17}" style="font-size:12px;fill:${txtc}">${l[1]?"• ":""}${esc(l[0])}</text>`});
+   b+=`</g>`;
+   y+=h;if(k<c.cards.length-1){b+=`<line x1="${x+CW/2}" y1="${y+1}" x2="${x+CW/2}" y2="${y+CG-2}" style="stroke:${c.c};stroke-width:1.8" marker-end="url(#fa_${c.id})"/>`;y+=CG}});
+  c._bottom=y;maxY=Math.max(maxY,y);
+  if(c.id==="src")b+=`<path d="M${x+CW} ${TOP+SH+120} C ${x+CW+30} ${TOP+SH+120}, ${x+CW+28} ${TOP+SH/2}, ${X(1)-6} ${TOP+SH/2+18}" style="fill:none;stroke:var(--muted);stroke-width:1.6;stroke-dasharray:5 4" marker-end="url(#fa)"/>`;
+ });
+ // final column: decision
+ const fx=X(n-1),fc=FLOW_COLS[n-1];let fy=TOP+SH+34;
+ b+=`<line x1="${fx+CW/2}" y1="${TOP+SH}" x2="${fx+CW/2}" y2="${fy-4}" style="stroke:var(--muted);stroke-width:2" marker-end="url(#fa)"/>`;
+ b+=`<g data-go="report" style="cursor:pointer"><rect x="${fx}" y="${fy}" width="${CW}" height="150" rx="11" style="fill:var(--panel);stroke:${fc.c};stroke-width:1.3" filter="url(#fs)"/><text x="${fx+14}" y="${fy+24}" style="font-size:12.5px;font-weight:800;fill:var(--ink)">The report lists</text>${["Tests failed by the manufacturer","Tests not done / missed","Red-flag & black-box answers","Care points not ticked","Open decisions · tests passed"].map((t,j)=>`<text x="${fx+14}" y="${fy+48+j*19}" style="font-size:12px;fill:var(--ink)">• ${t}</text>`).join("")}</g>`;
+ fy+=150+26;const dc=fx+CW/2;
+ b+=`<line x1="${dc}" y1="${fy-24}" x2="${dc}" y2="${fy-4}" style="stroke:var(--muted);stroke-width:2" marker-end="url(#fa)"/>`;
+ b+=`<polygon points="${dc},${fy} ${dc+92},${fy+52} ${dc},${fy+104} ${dc-92},${fy+52}" style="fill:#e8b04b" filter="url(#fs)"/><text x="${dc}" y="${fy+48}" text-anchor="middle" style="font-size:14px;font-weight:800;fill:#14213d">GO /</text><text x="${dc}" y="${fy+66}" text-anchor="middle" style="font-size:14px;font-weight:800;fill:#14213d">NO-GO?</text>`;
+ const gy=fy+140;
+ b+=`<line x1="${dc-40}" y1="${fy+82}" x2="${fx+60}" y2="${gy-4}" style="stroke:#2e9e4f;stroke-width:2" marker-end="url(#fa_S2)"/><line x1="${dc+40}" y1="${fy+82}" x2="${fx+CW-60}" y2="${gy-4}" style="stroke:#c0392b;stroke-width:2" marker-end="url(#fa_S4)"/>`;
+ b+=`<g data-go="report" style="cursor:pointer"><rect x="${fx}" y="${gy}" width="${CW/2-6}" height="96" rx="11" style="fill:#2e9e4f" filter="url(#fs)"/><text x="${fx+CW/4-3}" y="${gy+26}" text-anchor="middle" style="font-size:15px;font-weight:800;fill:#fff">GO</text>${["All passed or N/A","No red flags","→ FAC, warranty,","   final payment"].map((t,j)=>`<text x="${fx+10}" y="${gy+46+j*14}" style="font-size:11px;fill:#fff">${t}</text>`).join("")}</g>`;
+ b+=`<g data-go="report" style="cursor:pointer"><rect x="${fx+CW/2+6}" y="${gy}" width="${CW/2-6}" height="96" rx="11" style="fill:#c0392b" filter="url(#fs)"/><text x="${fx+CW*0.75+3}" y="${gy+26}" text-anchor="middle" style="font-size:15px;font-weight:800;fill:#fff">NO-GO</text>${["Any fail / missing","NCR → ATR →","re-test from the","failed stage"].map((t,j)=>`<text x="${fx+CW/2+16}" y="${gy+46+j*14}" style="font-size:11px;fill:#fff">${t}</text>`).join("")}</g>`;
+ maxY=Math.max(maxY,gy+96);
+ // loop back from NO-GO to stage 3 (factory) along the top
+ const ly=TOP-26;b+=`<path d="M${fx+CW} ${gy+48} H ${fx+CW+16} V ${ly} H ${X(4)+CW/2} V ${TOP-4}" style="fill:none;stroke:#c0392b;stroke-width:1.8;stroke-dasharray:7 5" marker-end="url(#fa_S4)"/><text x="${(X(4)+fx)/2+60}" y="${ly-7}" text-anchor="middle" style="font-size:12px;font-weight:700;fill:#c0392b">NO-GO: correct, re-verify and re-test from the affected stage</text>`;
+ // lanes
+ let ly2=maxY+50;const LX=X(1),LW=X(7)+CW-X(1);
+ const lane=(y,title,col,chips)=>{let s=`<rect x="${LX}" y="${y}" width="${LW}" height="64" rx="14" style="fill:${col};fill-opacity:.09;stroke:${col};stroke-width:1.2;stroke-dasharray:6 4"/><text x="${LX+16}" y="${y+24}" style="font-size:13px;font-weight:800;fill:${col}">${title}</text>`;let cx=LX+16;chips.forEach(([t,go])=>{const w=t.length*6.6+22;s+=`<g data-go="${go}" style="cursor:pointer"><rect x="${cx}" y="${y+32}" width="${w}" height="24" rx="12" style="fill:var(--panel);stroke:${col};stroke-width:1"/><text x="${cx+w/2}" y="${y+48}" text-anchor="middle" style="font-size:11.5px;font-weight:600;fill:var(--ink)">${esc(t)}</text></g>`;cx+=w+8});return s};
+ b+=lane(ly2,"KNOWLEDGE — learn before you go (feeds every stage)","#0e8fa3",[["Know before you ask · 16 lessons","brief"],["Four quadrants","quadrants"],["Architecture & audit","arch"],["Anomaly forensics","anomalies"],["Cybersecurity","security"],["Interoperability","interop"],["Standards","stds"],["Glossary & symbols","glossary"],["Source library","library"]]);
+ FLOW_COLS.forEach((c,i)=>{if(i>=1&&i<=7)b+=`<line x1="${X(i)+38}" y1="${ly2}" x2="${X(i)+38}" y2="${c._bottom+6}" style="stroke:#0e8fa3;stroke-width:1.2;stroke-dasharray:3 4" marker-end="url(#fa_S1)"/>`});
+ const ly3=ly2+86;b+=lane(ly3,"CALCULATE — model sheets and expected values","#7a3fb4",[["Summator calculator & phasors","calc"],["Calculation labs","labs"],["Worked examples (12)","examples"],["Excel workbook: calculator, phasor steps, CPRI guide","print"]]);
+ const ly4=ly3+86;b+=lane(ly4,"YOUR ENTRIES — test results, answers, verdicts, ticks (saved automatically)","#d9822b",[["Test registers (T, R, F, D, S)","regime"],["30-test protocol","tests"],["Question bank answers","qbank"],["Manufacturer 38","oem"],["Care checklists","care"],["Field checklist","checklist"]]);
+ b+=`<path d="M${LX+LW} ${ly4+32} H ${fx+CW/2} V ${gy+104}" style="fill:none;stroke:#d9822b;stroke-width:2.2" marker-end="url(#fa_S0)"/><text x="${LX+LW+12}" y="${ly4+24}" style="font-size:12px;font-weight:700;fill:#d9822b">feeds the final report ↑</text>`;
+ const H=ly4+100;
+ return `<svg id="flowsvg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W+30} ${H}" width="${W+30}" height="${H}" role="img" aria-label="Validation process flow chart" style="font-family:var(--font,system-ui,sans-serif)">${defs}${b}</svg>`}
+function vFlow(){return `<div class="head"><div><h1>Process flow chart</h1><p>The whole validation on one page: sources, the seven stages with what to know, test, ask, calculate, record and hand over, then the final report and GO / NO-GO. Click any box to open that page. Scroll sideways, or use Fit to screen.</p></div>
+ <div class="row"><button class="btn" data-xflowfit="1">Fit to screen</button><button class="btn pri" data-xflowdl="1">Download flow chart (SVG)</button></div></div>
+ <div class="panel" style="padding:10px;overflow:auto;max-height:78vh" id="flowbox">${flowSVG()}</div>`}
+VIEWS.flow=vFlow;
+(function(){const i=NAV.findIndex(n=>n[0]==="journey");NAV.splice(i+1,0,["flow","Process flow chart","path"]);try{VNAME.flow="Process flow chart"}catch(e){}})();
+PLAIN.flow="One picture of the whole job: where you start, the seven stages in order, what you read, test, ask, calculate and record at each, and how it all ends in the final report and a GO or NO-GO decision.";
+document.addEventListener("click",e=>{const t=e.target.closest("[data-xflowfit],[data-xflowdl]");if(!t)return;e.preventDefault();e.stopPropagation();const sv=document.getElementById("flowsvg");if(!sv)return;
+ if(t.dataset.xflowfit){const fit=sv.dataset.fit!=="1";sv.dataset.fit=fit?"1":"0";if(fit){sv.style.width="100%";sv.style.height="auto"}else{sv.style.width=sv.getAttribute("width")+"px";sv.style.height=sv.getAttribute("height")+"px"}t.textContent=fit?"Actual size":"Fit to screen";return}
+ let src=flowSVG().replace('style="font-family:var(--font,system-ui,sans-serif)"','style="font-family:Arial,Helvetica,sans-serif;background:#f7f8fa"').replace(/var\(--ink\)/g,"#1f2328").replace(/var\(--muted\)/g,"#6b7785").replace(/var\(--panel\)/g,"#ffffff").replace(/var\(--font[^)]*\)/g,"Arial, sans-serif");
+ xSave("Summator_process_flow_chart.svg",'<?xml version="1.0" encoding="UTF-8"?>\n'+src)},true);
+
 // ================= INIT =================
 function init(){
   loadLocal();
