@@ -2659,6 +2659,78 @@ document.addEventListener("click",e=>{const t=e.target.closest("[data-xrepcsv]")
  d.qs.forEach(x=>lines.push(["Question",x.id,x.q,x.who,x.bb?"Black-box":x.v,x.ans,"",""].map(q).join(",")));
  xSave("Summator_final_report.csv",lines.join("\n"))},true);
 
+// ================= Source-slide review: keep correct slides, hide wrong ones with reasons =================
+// s: "x" = removed (wrong), "i" = removed (incomplete / unreadable), "c" = kept with caution note
+const SREV={
+ "d02/06":["x","Arithmetic errors in 4 of 20 rows. Correct vector sums: row 10 = 50.92 kVA (Δ 0.08), row 11 = 69.30 kVA (Δ 12.70), row 18 = 125.87 kVA (Δ 4.13), row 20 = 137.18 kVA (Δ 32.82). The other 16 rows are right."],
+ "d03/07":["x","Test 08 says MD must be recorded at Block 3. That cannot be stated in advance: coincident MD is whichever combined block is highest (in the FAT deck's F-06 example it is block 5, 900 + 900 = 1,800 kVA). Test 07 on this slide is correct."],
+ "d04/09":["x","Both results are wrong. With 0, 1000, 1000 kVA in the three 10-minute parts of 10:00–10:30, the fixed block records 666.67 kVA (not 500). The sliding window 10:10–10:40 holds 1000 kVA for the full 30 minutes, so it records 1000 kVA (not 833.33)."],
+ "d05/09":["x","Repeats the wrong figures of the sliding-window example (500 and 833.33 kVA). Correct: fixed block 666.67 kVA, sliding window 1000 kVA."],
+ "d06/05":["x","Generator example is wrong. In quadrant II (−P, +Q) the site exports active power and absorbs reactive power: that is an UNDER-excited generator. An over-excited generator exports reactive power and sits in quadrant III."],
+ "d06/06":["x","Generator example is wrong. Quadrant III (−P, −Q) is an OVER-excited generator exporting both active and reactive power. An under-excited plant absorbs reactive power and sits in quadrant II."],
+ "d07/01":["x","Title slide credits 'Dr. K. Satya Paripurna Kumar, PhD, Electrical Measurement Scientist'. The correct credentials are B.E., M.B.A., M.I.E., Dy.EE / CT Meters / Vizianagaram. The rest of the deck is kept."],
+ "d08/14":["x","Direction is reversed. A meter clock running FAST stamps its load later, pushing its peak into the NEXT block; a SLOW clock pushes it into the previous block. The main point — clock offset can fabricate a false coincident peak — is correct (see Lesson 8)."],
+ "d10/06":["x","The first 'Ex 2' row repeats Ex 1's results (13.25 / 13.00) for loads (10, 0) + (0, 10). Correct: arithmetic 20.00, vector 14.14, error +5.86 kVA (as in the next row). All other rows are right."],
+ "d14/07":["x","Says Annexure-I tests D1–D7 are missing. They are not: D1–D7 are defined in Annexure-I of the APTRANSCO letter (see Annexure-I and CPRI validation pages)."],
+ "d18/04":["x","The sliding-window diagram is garbled (labels such as 'Window 3 (5-16)', 'Window 2 (2-17)', 'Window 5 (0-19)' do not form a sequence). The formulas on the slide — kVAh = √(kWh² + kVArh²) and MD = kVAh in block × 60 / integration period — are correct."],
+ "d05/18":["i","Placeholder slide: almost every field reads 'Not established by the supplied source'."],
+ "d05/19":["i","Placeholder slide: most fields read 'Not established by the supplied source'; the one figure (0.46% at PF 0.9) has no stated basis."],
+ "d08/11":["i","Unreadable: the APTRANSCO letter text is printed over a table, so neither can be read. Use the letter itself."],
+ "d03/09":["c","Test 12 says the summator 'aligns data to a common time base'. Annexure-I D5 and FAT F-11 require an alarm and flagging of the offset interval, not silent re-alignment."],
+ "d04/15":["c","Illustrative numbers do not agree: the final MD shown (320 kVA) is higher than both window totals (307 and 312.8 kVA)."],
+ "d05/05":["c","The '0.46% at PF 0.9' figure has no stated basis; the actual error depends on the CT and PT class and their phase displacement."],
+ "d05/08":["c","MD = 2 × √(kWh² + kVArh²) holds only for a 30-minute integration period. The '1.5× penalty' is generic — use the APERC tariff order."],
+ "d05/20":["c","Several fields are placeholders ('Not established by the supplied source')."],
+ "d08/02":["c","Says current summators are simple arithmetic adders — a general claim, not established for the Secure Meters unit."],
+ "d08/03":["c","Says demand is currently calculated by non-coincident scalar addition — a general claim; check the actual practice."],
+ "d08/04":["c","The '>15% reduction' is an unproven research hypothesis. Incident reporting within 6 hours is a CERT-In direction, not CEA."],
+ "d08/08":["c","Mixes NTP and PTP terms; the principle (flag any block where meter clocks differ beyond the threshold) is correct."],
+ "d08/12":["c","Illustrative research chart; no real test data behind it."],
+ "d08/13":["c","Illustrative sensitivity chart; no real test data behind it."],
+ "d08/15":["c","'Billing defaults to the highest valid block' is a proposal; the rule for invalid intervals must come from APTRANSCO / APERC."],
+ "d08/18":["c","10-minute sliding steps improve but do not 'guarantee' capture of the true peak. The TOD reset rule must follow the tariff order."],
+ "d09/05":["c","The '15%' figure is an unproven research hypothesis."],
+ "d12/04":["c","MD = 2 × kVAh applies only to a 30-minute integration period; the attribution to IS 14697 should be confirmed from the standard."],
+ "d12/07":["c","Assigns MD at a TOD boundary wholly to zone 2; FAT F-08 in other decks splits at the boundary. Follow the APERC tariff order."],
+ "d12/12":["c","The 1.5× excess-demand charge is an example; use the APERC tariff rate."],
+ "d13/04":["c","Case S1-2 says F1 at 0.5 lag, but the worked example uses P = 8, Q = 6 (0.8 lag). The example's arithmetic (scalar 20, vector 16) is correct."],
+ "d14/04":["c","Quotes 210,000 intervals for T-23; other decks and the technical notes say at least 10,000. Fix the data-set size with APTRANSCO."],
+ "d18/03":["c","States both '10,000+ intervals' and '210,000 intervals' on the same slide. Fix the data-set size with APTRANSCO."]
+};
+const sRev=(d,n)=>SREV[`${d}/${String(n).padStart(2,"0")}`];
+const sHidden=(d,n)=>{const r=sRev(d,n);return r&&r[0]!=="c"};
+function visSlides(d){const all=Array.from({length:d.n},(_,i)=>i+1);return UI.showRemoved?all:all.filter(n=>!sHidden(d.id,n))}
+const REV_COUNT=(()=>{let x=0,c=0;for(const k in SREV){SREV[k][0]==="c"?c++:x++}return {x,c}})();
+(function(){const css=`.revbox{border-radius:8px;padding:9px 12px;margin-top:8px;font-size:13px;line-height:1.45}.rev-x{background:#fbedec;border:1px solid #e3a59f}.rev-c{background:#fff6e5;border:1px solid #e6c37a}
+.thumbs button.hid{opacity:.45;outline:2px dashed #c0392b}.thumbs button .rv{position:absolute;top:3px;right:3px;font-size:10px;font-weight:700;border-radius:4px;padding:0 4px;color:#fff}.thumbs button{position:relative}`;const s=document.createElement("style");s.textContent=css;document.head.appendChild(s)})();
+UI.showRemoved=false;
+function vLibrary2(){
+ if(UI.libTab&&UI.libTab!=="decks")return vLibrary();
+ const d=MEDIA.decks.find(x=>x.id===UI.deck)||MEDIA.decks[0];UI.deck=d.id;
+ const vis=visSlides(d);if(!vis.includes(UI.slide))UI.slide=vis[0]||1;
+ const pos=vis.indexOf(UI.slide)+1;const r=sRev(d.id,UI.slide);
+ const tabs=[["decks",`Slide decks (${MEDIA.decks.length})`],["inf",`Infographics (${MEDIA.inf.length})`],["video","Videos"],["notes","Notes document"]];
+ const kept=MEDIA.decks.reduce((a,x)=>a+x.n,0)-REV_COUNT.x;
+ return `<div class="head"><div><h1>Source library</h1><p>${MEDIA.decks.length} decks · ${kept} checked slides kept · ${REV_COUNT.x} wrong or unreadable slides set aside (not deleted) · ${REV_COUNT.c} kept with a caution note.</p></div>
+ <div class="seg" style="flex-wrap:wrap">${tabs.map(t=>`<button class="${(UI.libTab||"decks")===t[0]?"on":""}" data-libtab="${t[0]}">${t[1]}</button>`).join("")}</div></div>
+ <div class="grid"><div class="panel c3" style="padding:8px"><div style="display:flex;flex-direction:column;gap:2px">${MEDIA.decks.map(x=>{const v=Array.from({length:x.n},(_,i)=>i+1).filter(n=>!sHidden(x.id,n));const off=x.n-v.length;return `<button class="libdeck ${x.id===d.id?"on":""}" data-deck="${x.id}"><img src="${slideSrc(x.id,v[0]||1)}" alt="" loading="lazy"><span><b>${esc(x.t)}</b><span class="small muted">${v.length} slides${off?` · ${off} set aside`:""}</span></span></button>`}).join("")}</div></div>
+ <div class="panel c9"><div class="row" style="justify-content:space-between;align-items:center;margin-bottom:10px"><h3 style="flex:3;margin:0">${esc(d.t)}</h3><div class="row" style="flex:2;justify-content:flex-end;align-items:center;gap:6px"><button class="btn" style="flex:none" data-xslide="-1" aria-label="Previous slide">◀ Prev</button><span class="mono" style="flex:0;min-width:70px;text-align:center">${pos} / ${vis.length}</span><button class="btn" style="flex:none" data-xslide="1" aria-label="Next slide">Next ▶</button></div></div>
+ <div class="slidebox"><img src="${slideSrc(d.id,UI.slide)}" alt="${esc(d.t)} slide ${UI.slide}" data-zoom="${slideSrc(d.id,UI.slide)}"></div>
+ ${r?`<div class="revbox ${r[0]==="c"?"rev-c":"rev-x"}"><b>${r[0]==="c"?"Kept, with caution":r[0]==="x"?"Set aside — contains an error":"Set aside — incomplete or unreadable"} (original slide ${UI.slide}):</b> ${esc(r[1])}</div>`:""}
+ <div class="thumbs">${vis.map(n=>{const rr=sRev(d.id,n);return `<button class="${UI.slide===n?"on":""} ${sHidden(d.id,n)?"hid":""}" data-goslide="${n}" aria-label="Slide ${n}"><img src="${slideSrc(d.id,n)}" alt="" loading="lazy"><span>${n}</span>${rr?`<b class="rv" style="background:${rr[0]==="c"?"#d48806":"#c0392b"}">${rr[0]==="c"?"!":"✕"}</b>`:""}</button>`}).join("")}</div>
+ <div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap"><label class="small" style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-xshowrem ${UI.showRemoved?"checked":""}> Show the ${REV_COUNT.x} set-aside slides as well</label><button class="btn sm" data-xrevlist="1">Review list: what was set aside and why</button></div>
+ <p class="small muted" style="margin-top:8px">All 325 slides were checked against Annexure-I, the technical notes and the arithmetic. Slides marked <b style="color:#d48806">!</b> are correct overall but carry a caution. Numbering shows the original slide number. Use ← → to move.</p></div></div>`}
+VIEWS.library=vLibrary2;
+function revList(){const rows=Object.entries(SREV).sort((a,b)=>(a[1][0]==="c")-(b[1][0]==="c")||a[0].localeCompare(b[0]));
+ return `<p class="small">Nothing is deleted. Set-aside slides are hidden from the library until you tick 'Show the set-aside slides'.</p><div class="tw"><table><thead><tr><th>Slide</th><th>Status</th><th>Reason / correction</th></tr></thead><tbody>${rows.map(([k,v])=>{const [dk,n]=k.split("/");const dd=MEDIA.decks.find(x=>x.id===dk);return `<tr style="cursor:pointer" data-xrevgo="${k}"><td class="mono"><b>${dk}</b> · ${+n}<div class="small muted">${esc(dd?dd.t:"")}</div></td><td><b style="color:${v[0]==="c"?"#d48806":"#c0392b"}">${v[0]==="c"?"Caution":v[0]==="x"?"Error":"Incomplete"}</b></td><td class="small">${esc(v[1])}</td></tr>`}).join("")}</tbody></table></div>`}
+document.addEventListener("click",e=>{const t=e.target.closest("[data-xslide],[data-xrevlist],[data-xrevgo]");if(!t)return;e.preventDefault();e.stopPropagation();
+ if(t.dataset.xslide){const d=MEDIA.decks.find(x=>x.id===UI.deck)||MEDIA.decks[0];const v=visSlides(d);const i=v.indexOf(UI.slide)+ +t.dataset.xslide;UI.slide=v[Math.max(0,Math.min(v.length-1,i))];render();return}
+ if(t.dataset.xrevlist){drawer("Source slides — review list",`<span class="pill st-info">${REV_COUNT.x} set aside · ${REV_COUNT.c} cautions</span>`,revList());return}
+ if(t.dataset.xrevgo){const [dk,n]=t.dataset.xrevgo.split("/");UI.deck=dk;UI.slide=+n;UI.libTab="decks";if(sHidden(dk,+n))UI.showRemoved=true;document.getElementById("dClose")&&document.getElementById("dClose").click();go("library")}},true);
+document.addEventListener("change",e=>{if(e.target.matches("[data-xshowrem]")){UI.showRemoved=e.target.checked;render()}});
+document.addEventListener("keydown",e=>{if(UI.view!=="library"||(UI.libTab&&UI.libTab!=="decks")||e.target.matches("input,textarea,select"))return;if(e.key!=="ArrowRight"&&e.key!=="ArrowLeft")return;e.preventDefault();e.stopImmediatePropagation();const d=MEDIA.decks.find(x=>x.id===UI.deck)||MEDIA.decks[0];const v=visSlides(d);const i=v.indexOf(UI.slide)+(e.key==="ArrowRight"?1:-1);UI.slide=v[Math.max(0,Math.min(v.length-1,i))];render()},true);
+PLAIN.library="All your source slide decks. Every slide was checked: the few with errors are set aside (not deleted) with the reason and the correct figures, and slides that are right but need care carry a '!' note.";
+
 // ================= INIT =================
 function init(){
   loadLocal();
