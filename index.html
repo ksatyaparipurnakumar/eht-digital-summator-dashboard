@@ -2713,7 +2713,7 @@ function vLibrary2(){
  const kept=MEDIA.decks.reduce((a,x)=>a+x.n,0)-REV_COUNT.x;
  return `<div class="head"><div><h1>Source library</h1><p>${MEDIA.decks.length} decks · ${kept} checked slides kept · ${REV_COUNT.x} wrong or unreadable slides set aside (not deleted) · ${REV_COUNT.c} kept with a caution note.</p></div>
  <div class="seg" style="flex-wrap:wrap">${tabs.map(t=>`<button class="${(UI.libTab||"decks")===t[0]?"on":""}" data-libtab="${t[0]}">${t[1]}</button>`).join("")}</div></div>
- <div class="grid"><div class="panel c3" style="padding:8px"><div style="display:flex;flex-direction:column;gap:2px">${MEDIA.decks.map(x=>{const v=Array.from({length:x.n},(_,i)=>i+1).filter(n=>!sHidden(x.id,n));const off=x.n-v.length;return `<button class="libdeck ${x.id===d.id?"on":""}" data-deck="${x.id}"><img src="${slideSrc(x.id,v[0]||1)}" alt="" loading="lazy"><span><b>${esc(x.t)}</b><span class="small muted">${v.length} slides${off?` · ${off} set aside`:""}</span></span></button>`}).join("")}</div></div>
+ <div class="grid"><div class="panel c3" style="padding:8px"><div style="display:flex;flex-direction:column;gap:2px">${MEDIA.decks.map(x=>{const v=Array.from({length:x.n},(_,i)=>i+1).filter(n=>!sHidden(x.id,n));const off=x.n-v.length;return `${x.g?`<div class="small" style="font-weight:700;color:var(--muted);margin:10px 4px 4px;text-transform:uppercase;letter-spacing:.04em">${esc(x.g)}</div>`:""}<button class="libdeck ${x.id===d.id?"on":""}" data-deck="${x.id}"><img src="${slideSrc(x.id,v[0]||1)}" alt="" loading="lazy"><span><b>${esc(x.t)}</b><span class="small muted">${x.st?esc(x.st)+" · ":""}${x.id} · ${v.length} slides${off?` · ${off} set aside`:""}</span></span></button>`}).join("")}</div></div>
  <div class="panel c9"><div class="row" style="justify-content:space-between;align-items:center;margin-bottom:10px"><h3 style="flex:3;margin:0">${esc(d.t)}</h3><div class="row" style="flex:2;justify-content:flex-end;align-items:center;gap:6px"><button class="btn" style="flex:none" data-xslide="-1" aria-label="Previous slide">◀ Prev</button><span class="mono" style="flex:0;min-width:70px;text-align:center">${pos} / ${vis.length}</span><button class="btn" style="flex:none" data-xslide="1" aria-label="Next slide">Next ▶</button></div></div>
  <div class="slidebox"><img src="${slideSrc(d.id,UI.slide)}" alt="${esc(d.t)} slide ${UI.slide}" data-zoom="${slideSrc(d.id,UI.slide)}"></div>
  ${r?`<div class="revbox ${r[0]==="c"?"rev-c":"rev-x"}"><b>${r[0]==="c"?"Kept, with caution":r[0]==="x"?"Set aside — contains an error":"Set aside — incomplete or unreadable"} (original slide ${UI.slide}):</b> ${esc(r[1])}</div>`:""}
@@ -2730,6 +2730,56 @@ document.addEventListener("click",e=>{const t=e.target.closest("[data-xslide],[d
 document.addEventListener("change",e=>{if(e.target.matches("[data-xshowrem]")){UI.showRemoved=e.target.checked;render()}});
 document.addEventListener("keydown",e=>{if(UI.view!=="library"||(UI.libTab&&UI.libTab!=="decks")||e.target.matches("input,textarea,select"))return;if(e.key!=="ArrowRight"&&e.key!=="ArrowLeft")return;e.preventDefault();e.stopImmediatePropagation();const d=MEDIA.decks.find(x=>x.id===UI.deck)||MEDIA.decks[0];const v=visSlides(d);const i=v.indexOf(UI.slide)+(e.key==="ArrowRight"?1:-1);UI.slide=v[Math.max(0,Math.min(v.length-1,i))];render()},true);
 PLAIN.library="All your source slide decks. Every slide was checked: the few with errors are set aside (not deleted) with the reason and the correct figures, and slides that are right but need care carry a '!' note.";
+
+// ================= Process order: source decks and worked examples (nothing removed, codes kept) =================
+(function(){const G=[["1 · Basics: summation, quadrants, MD",["d04","d05","d06","d07","d08","d09"]],["2 · Summator design and audit",["d02","d10","d01"]],["3 · The whole process",["d17","d11"]],["4 · Tests, in stage order",["d16","d18","d19","d13","d03","d14","d15","d12"]]];
+ const ST={d16:"Stage 2 · Type tests, Group A",d18:"Stage 2 · Type tests, Group B",d19:"Stage 3 · Routine tests",d13:"Stage 4 · FAT",d03:"Stage 4–5 · FAT and CPRI test matrix",d14:"Stage 5 · CPRI validation",d15:"Stage 6 · SAT and commissioning",d12:"Stage 7 · Shadow billing",d17:"All stages · lifecycle SOP",d11:"All stages · acceptance gates",d02:"Stage 1 · Design review",d10:"Stage 1 · Design review",d01:"Stage 1 · Design review (audit questions)"};
+ const byId={};MEDIA.decks.forEach(d=>byId[d.id]=d);const out=[];
+ G.forEach(([g,ids])=>ids.forEach((id,i)=>{const d=byId[id];if(!d)return;d.g=i===0?g:"";d.st=ST[id]||"";out.push(d);delete byId[id]}));
+ Object.values(byId).forEach(d=>out.push(d)); // anything not listed stays, at the end
+ MEDIA.decks.length=0;out.forEach(d=>MEDIA.decks.push(d));})();
+const EX_GROUPS=[["1 · Basics: adding feeders",[2,1]],["2 · Maximum demand and tariff rules (FAT F-06 to F-08)",[3,4,5]],["3 · Data and events, in FAT order (F-04, F-09, F-11, F-12, F-14; CPRI D2–D6)",[7,10,6,8,9]],["4 · Site and measurement (SAT)",[11,12]]];
+(function(){const ov=VIEWS.examples;VIEWS.examples=function(){const h=ov();const tp=document.createElement("template");tp.innerHTML=h;const cards=tp.content.querySelector(".cards");if(!cards)return h;
+ const map={};[...cards.children].forEach(c=>{const m=(c.querySelector(".n")||{}).textContent;const n=m&&+m.replace(/\D/g,"");if(n)map[n]=c});
+ const used=new Set();const wrap=document.createElement("div");
+ EX_GROUPS.forEach(([g,ids])=>{const hd=document.createElement("h2");hd.style.cssText="font-size:16px;margin:18px 0 8px;color:var(--ink)";hd.textContent=g;wrap.appendChild(hd);const c2=cards.cloneNode(false);ids.forEach(i=>{if(map[i]){c2.appendChild(map[i]);used.add(i)}});wrap.appendChild(c2)});
+ const rest=Object.keys(map).filter(k=>!used.has(+k));if(rest.length){const c2=cards.cloneNode(false);rest.forEach(k=>c2.appendChild(map[k]));wrap.appendChild(c2)}
+ const note=document.createElement("p");note.className="small muted";note.textContent="Examples are grouped in the order of the acceptance process. Each keeps its original number, so references elsewhere (e.g. 'Example 5') still match.";
+ cards.replaceWith(note,wrap);return tp.innerHTML}})();
+
+// ================= Menu redesign: coloured sections, icon tiles, collapsible groups =================
+(function(){const css=`
+@media (min-width:901px){.app{grid-template-columns:276px 1fr}}
+.rail{background:linear-gradient(180deg,var(--panel) 0%,color-mix(in srgb,var(--panel) 92%,var(--accent)) 100%)}
+.nav{padding:6px 10px 16px;gap:2px}
+.nav .sec2{display:flex;align-items:center;gap:9px;width:100%;border:0;background:none;cursor:pointer;padding:12px 6px 6px;font:inherit;color:var(--ink);text-align:left}
+.nav .sec2 .sn{width:22px;height:22px;border-radius:7px;display:grid;place-items:center;font-size:11.5px;font-weight:800;color:#fff;background:var(--sc);flex:none;box-shadow:0 1px 2px rgba(0,0,0,.15)}
+.nav .sec2 .st{font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);flex:1}
+.nav .sec2 .chev{width:14px;height:14px;stroke:var(--muted);fill:none;stroke-width:2;transition:transform .18s}
+.nav .sec2.shut .chev{transform:rotate(-90deg)}
+.nav .grp{display:flex;flex-direction:column;gap:2px;margin-left:4px;padding-left:10px;border-left:1px dashed color-mix(in srgb,var(--sc) 40%,transparent)}
+.nav .grp.shut{display:none}
+.nav button.nl{padding:6px 8px;border-radius:9px;gap:10px;font-size:13.2px;line-height:1.25;transition:background .12s,transform .12s}
+.nav button.nl .it{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;flex:none;background:color-mix(in srgb,var(--sc) 13%,transparent);color:var(--sc);transition:all .15s}
+.nav button.nl .it svg{width:15px;height:15px}
+.nav button.nl:hover{background:color-mix(in srgb,var(--sc) 8%,transparent);transform:translateX(2px)}
+.nav button.nl.on{background:color-mix(in srgb,var(--sc) 15%,transparent);color:var(--ink);font-weight:700}
+.nav button.nl.on .it{background:var(--sc);color:#fff;box-shadow:0 2px 6px color-mix(in srgb,var(--sc) 45%,transparent)}
+.nav button.nl .cnt{background:color-mix(in srgb,var(--sc) 12%,transparent);color:var(--sc);border-radius:999px;padding:1px 7px;font-weight:700}
+.nav button.nl .cnt:empty{display:none}
+.bar .seg{border-radius:999px;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.bar .seg button{padding:6px 13px;font-weight:600}
+.bar input[type=search],.bar .search input{border-radius:999px!important}
+@media (max-width:900px){.nav .sec2{display:none}.nav .grp{display:contents}.nav button.nl .it{width:24px;height:24px}}`;const s=document.createElement("style");s.textContent=css;document.head.appendChild(s)})();
+const SEC_COL=["#d9822b","#0e8fa3","#2e9e4f","#7a3fb4","#c0392b","#b8860b","#c2417a","#5a6b7d"];
+const NAV_SHUT=(()=>{try{return JSON.parse(localStorage.getItem(LS_KEY+"-navshut")||"{}")}catch(e){return {}}})();
+renderNav=function(){let html="",si=-1,open=false;const secOf={};let cur=-1;
+ NAV.forEach(n=>{if(n.length===1)cur++;else secOf[n[0]]=cur});const active=secOf[UI.view];
+ NAV.forEach(n=>{if(n.length===1){if(open)html+="</div>";si++;const c=SEC_COL[si%SEC_COL.length];const m=n[0].match(/^(\d+)\s*·\s*(.*)$/);const shut=NAV_SHUT[si]&&si!==active;
+  html+=`<button type="button" class="sec sec2 ${shut?"shut":""}" data-navsec="${si}" style="--sc:${c}" aria-expanded="${!shut}"><span class="sn">${m?m[1]:si+1}</span><span class="st">${esc(m?m[2]:n[0])}</span><svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button><div class="grp ${shut?"shut":""}" style="--sc:${c}">`;open=true;return}
+  html+=`<button type="button" class="nl ${UI.view===n[0]?"on":""}" data-go="${n[0]}" ${UI.view===n[0]?'aria-current="page"':""}><span class="it"><svg viewBox="0 0 24 24">${IC[n[2]]||""}</svg></span><span style="flex:1">${n[1]}</span><span class="cnt">${navCount(n[0])}</span></button>`});
+ if(open)html+="</div>";document.getElementById("nav").innerHTML=html};
+document.addEventListener("click",e=>{const t=e.target.closest("[data-navsec]");if(!t)return;e.preventDefault();e.stopPropagation();const i=+t.dataset.navsec;NAV_SHUT[i]=!t.classList.contains("shut");try{localStorage.setItem(LS_KEY+"-navshut",JSON.stringify(NAV_SHUT))}catch(_){}t.classList.toggle("shut");t.nextElementSibling.classList.toggle("shut");t.setAttribute("aria-expanded",!t.classList.contains("shut"))},true);
 
 // ================= INIT =================
 function init(){
